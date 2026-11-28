@@ -173,6 +173,9 @@ export function registerIpcHandlers(runtimeApiConfig: RuntimeApiConfig): void {
   //  fetch()でfile://のURLを読み込めないため、代わりにIPC経由でファイルの
   //  中身(バイナリ)を直接読み出せるようにする)
   ipcMain.handle('mogulis:read-file', async (_event, filePath: string) => {
+    // レンダラーから任意のファイル(~/.ssh等)を読めないよう、
+    // このアプリが一時フォルダに書き出した画像だけに限定する
+    if (!isAppTempFile(filePath)) throw new Error('Reading this file is not allowed')
     const buffer = await fs.readFile(filePath)
     // Node.jsのBufferをブラウザ側で扱えるArrayBufferへ変換して返す
     return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
@@ -255,6 +258,16 @@ export function registerIpcHandlers(runtimeApiConfig: RuntimeApiConfig): void {
   ipcMain.handle('mogulis:set-screenshot-dragging', async (_event, dragging: boolean) => {
     getMascotWindow()?.webContents.send('mogulis:screenshot-dragging', dragging)
   })
+}
+
+/** ドロップ/スクショ時にこのアプリが一時フォルダへ保存したファイルかどうかを判定する */
+function isAppTempFile(filePath: unknown): boolean {
+  if (typeof filePath !== 'string') return false
+  const resolved = path.resolve(filePath)
+  return (
+    path.dirname(resolved) === path.resolve(app.getPath('temp')) &&
+    /^mogulis-(?:drop|capture)-\d+\.[a-z]+$/.test(path.basename(resolved))
+  )
 }
 
 /** 2つの矩形(ウィンドウの位置とサイズ)が少しでも重なっているかを判定する */

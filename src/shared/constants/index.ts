@@ -21,6 +21,8 @@ export interface RuntimeApiConfig {
   port: number
   apiPrefix: string
   baseUrl: string
+  /** 起動ごとの秘密トークン。APIリクエストの x-mogulis-token ヘッダーに付ける */
+  accessToken?: string
 }
 
 /** Builds the one runtime API address shared by Main and every Renderer window. */

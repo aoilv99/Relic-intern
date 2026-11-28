@@ -1,5 +1,5 @@
 import cors from '@fastify/cors'
-import Fastify, { type FastifyInstance } from 'fastify'
+import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify'
 import { join } from 'node:path'
 import { BACKEND_API_PREFIX } from '@shared/constants'
 import {
@@ -40,7 +40,22 @@ export interface CreateBackendServerOptions {
   now?: () => Date
   settingsRepository?: SettingsRepository
   apiBaseUrl: string
+  /**
+   * 起動ごとに生成する秘密トークン。指定時は全APIリクエストに
+   * `x-mogulis-token` ヘッダーとHostヘッダーの一致を要求する。
+   * file://のレンダラーはOrigin "null" になり、悪意あるWebページの
+   * sandbox iframeと区別できないため、Originだけでは守れない。
+   */
+  accessToken?: string
 }
+
+export const ACCESS_TOKEN_HEADER = 'x-mogulis-token'
+
+// <img src>はヘッダーを付けられないため、Originなしの画像/元データ取得だけは
+// トークンなしで許可する(analysisIdはUUIDで推測できず、レスポンスも他オリジンからは読めない)
+const TOKENLESS_SOURCE_PATH = new RegExp(
+  `^${BACKEND_API_PREFIX}/assignment-analyses/[0-9a-f-]{36}/(?:image|source)$`
+)
 
 /**
  * Builds the local HTTP API without opening a port. Keeping creation separate
@@ -63,6 +78,33 @@ export async function createBackendServer(
       callback(null, allowed)
     }
   })
+
+  if (options.accessToken) {
+    const accessToken = options.accessToken
+    const port = new URL(options.apiBaseUrl).port
+    // DNS rebinding対策: 127.0.0.1/localhost以外のHost名で届いたリクエストは拒否する
+    const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`])
+    server.addHook('onRequest', async (request, reply) => {
+      const forbidden = (): FastifyReply => {
+        const response: ApiErrorResponse = {
+          error: { code: 'UNAUTHORIZED', message: 'このリクエストは許可されていません。' }
+        }
+        return reply.code(403).send(response)
+      }
+      if (!allowedHosts.has(request.headers.host ?? '')) return forbidden()
+      // CORS preflightはカスタムヘッダーを送れないため、トークン検証の対象外にする
+      if (request.method === 'OPTIONS') return
+      if (request.headers[ACCESS_TOKEN_HEADER] === accessToken) return
+      if (
+        request.method === 'GET' &&
+        request.headers.origin === undefined &&
+        TOKENLESS_SOURCE_PATH.test(request.url)
+      ) {
+        return
+      }
+      return forbidden()
+    })
+  }
 
   server.get(`${BACKEND_API_PREFIX}/health`, async (): Promise<ApiHealth> => ({
     status: 'ok',

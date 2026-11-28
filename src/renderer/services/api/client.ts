@@ -13,7 +13,7 @@
  */
 
 import axios from 'axios'
-import { getRuntimeApiBaseUrl } from './runtimeConfig'
+import { getRuntimeApiConfig } from './runtimeConfig'
 
 // 環境変数の値(文字列)を真偽値に変換する。"true"という文字列の時だけモックモードにする
 export const USE_MOCK_API: boolean = import.meta.env.VITE_USE_MOCK_API === 'true'
@@ -23,6 +23,8 @@ export const httpClient = axios.create({
 })
 
 httpClient.interceptors.request.use(async (config) => {
-  config.baseURL = await getRuntimeApiBaseUrl()
+  const runtimeConfig = await getRuntimeApiConfig()
+  config.baseURL = runtimeConfig.baseUrl
+  if (runtimeConfig.accessToken) config.headers.set('x-mogulis-token', runtimeConfig.accessToken)
   return config
 })

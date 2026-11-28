@@ -1,10 +1,14 @@
-import { getRuntimeApiBaseUrl } from '@renderer/services/api/runtimeConfig'
+import { getRuntimeApiConfig } from '@renderer/services/api/runtimeConfig'
 
 export async function fetchMascotJson<T>(path: string, signal?: AbortSignal): Promise<T | null> {
   try {
-    const baseUrl = await getRuntimeApiBaseUrl()
+    const { baseUrl, accessToken } = await getRuntimeApiConfig()
     const url = `${baseUrl}${path}`
-    const response = signal ? await fetch(url, { signal }) : await fetch(url)
+    const init: RequestInit = {
+      ...(accessToken ? { headers: { 'x-mogulis-token': accessToken } } : {}),
+      ...(signal ? { signal } : {})
+    }
+    const response = Object.keys(init).length > 0 ? await fetch(url, init) : await fetch(url)
     if (!response.ok) return null
     return (await response.json()) as T
   } catch {

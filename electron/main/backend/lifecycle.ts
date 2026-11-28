@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import {
   BACKEND_HOST,
@@ -54,7 +55,10 @@ export async function startBackend(options: StartBackendOptions): Promise<Starte
 
     try {
       await settingsRepository.initialize()
-      runtimeApiConfig = createRuntimeApiConfig(await settingsRepository.getApiPort())
+      runtimeApiConfig = {
+        ...createRuntimeApiConfig(await settingsRepository.getApiPort()),
+        accessToken: randomBytes(32).toString('hex')
+      }
       server = await createBackendServer({
         version: options.version,
         userDataPath: options.userDataPath,
@@ -62,7 +66,8 @@ export async function startBackend(options: StartBackendOptions): Promise<Starte
         allowedOrigins: origin ? [origin] : [],
         logger: options.logger,
         settingsRepository,
-        apiBaseUrl: runtimeApiConfig.baseUrl
+        apiBaseUrl: runtimeApiConfig.baseUrl,
+        accessToken: runtimeApiConfig.accessToken
       })
       const address = { host: runtimeApiConfig.host, port: runtimeApiConfig.port }
       await (options.listen

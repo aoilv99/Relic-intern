@@ -116,3 +116,57 @@ describe('backend health endpoint', () => {
     expect(response.headers['access-control-allow-headers']).toBe('content-type')
   })
 })
+
+describe('backend access guard', () => {
+  const token = 'a'.repeat(64)
+  const host = '127.0.0.1:3000'
+
+  it('rejects requests without the per-launch token, even from the null origin', async () => {
+    const server = await createTestServer({ version: 'test', logger: false, accessToken: token })
+
+    const missing = await server.inject({ method: 'GET', url: '/api/v1/tasks', headers: { host } })
+    const nullOrigin = await server.inject({
+      method: 'GET',
+      url: '/api/v1/tasks',
+      headers: { host, origin: 'null' }
+    })
+    const wrong = await server.inject({
+      method: 'DELETE',
+      url: '/api/v1/settings/gemini-api-key',
+      headers: { host, 'x-mogulis-token': 'b'.repeat(64) }
+    })
+
+    expect(missing.statusCode).toBe(403)
+    expect(nullOrigin.statusCode).toBe(403)
+    expect(wrong.statusCode).toBe(403)
+  })
+
+  it('accepts the token only on the loopback Host (DNS rebinding guard)', async () => {
+    const server = await createTestServer({ version: 'test', logger: false, accessToken: token })
+
+    const ok = await server.inject({
+      method: 'GET',
+      url: '/api/v1/health',
+      headers: { host, 'x-mogulis-token': token }
+    })
+    const rebound = await server.inject({
+      method: 'GET',
+      url: '/api/v1/health',
+      headers: { host: 'evil.example:3000', 'x-mogulis-token': token }
+    })
+
+    expect(ok.statusCode).toBe(200)
+    expect(rebound.statusCode).toBe(403)
+  })
+
+  it('lets <img> source loads through without a token only when no Origin is sent', async () => {
+    const server = await createTestServer({ version: 'test', logger: false, accessToken: token })
+    const url = '/api/v1/assignment-analyses/00000000-0000-4000-8000-000000000000/image'
+
+    const imgLoad = await server.inject({ method: 'GET', url, headers: { host } })
+    const scripted = await server.inject({ method: 'GET', url, headers: { host, origin: 'null' } })
+
+    expect(imgLoad.statusCode).not.toBe(403)
+    expect(scripted.statusCode).toBe(403)
+  })
+})

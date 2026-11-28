@@ -11,7 +11,7 @@
  * - ウィンドウを全部閉じても即座にアプリを終了させず、トレイに常駐させ続ける
  */
 
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, shell } from 'electron'
 import { startBackend, stopBackend } from './backend/lifecycle'
 import { BACKEND_HOST } from '@shared/constants'
 import { resolveSettingsFilePath } from './backend/settingsPath'
@@ -29,6 +29,23 @@ import { createMascotWindow, getMainWindow, getMascotWindow, setQuitting } from 
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.mogulis.app')
 }
+
+// アプリのウィンドウが外部サイトを読み込まないようにする。preload(window.mogulis)が
+// 外部ページへ公開されるのを防ぐため、新規ウィンドウとアプリ外への遷移は拒否し、
+// http(s)リンクはOSの既定ブラウザで開く
+app.on('web-contents-created', (_event, contents) => {
+  contents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  contents.on('will-navigate', (event, url) => {
+    const devServerUrl = process.env['ELECTRON_RENDERER_URL']
+    const isAppUrl =
+      url.startsWith('file://') ||
+      (devServerUrl !== undefined && new URL(url).origin === new URL(devServerUrl).origin)
+    if (!isAppUrl) event.preventDefault()
+  })
+})
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
 
