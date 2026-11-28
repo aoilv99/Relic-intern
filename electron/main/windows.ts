@@ -14,7 +14,7 @@
  * - 現在生成済みのウィンドウを他のファイル(ipc.tsなど)から取得できるようにする
  */
 
-import { BrowserWindow, screen } from 'electron'
+import { app, BrowserWindow, screen } from 'electron'
 import path from 'node:path'
 import { MASCOT_TIER_SIZE_SCALE, MASCOT_WINDOW_SIZE, type MascotTaskTier } from '@shared/constants'
 import { bundledResourcePath } from './resourcePath'
@@ -217,6 +217,9 @@ export function createOverlayWindow(): BrowserWindow {
     skipTaskbar: true,
     hasShadow: false,
     fullscreenable: false,
+    // macOSは通常、ウィンドウをメニューバーとDockを避けた範囲に縮めてしまう。
+    // 画面全体(メニューバー・Dockの上も)を範囲選択できるよう、画面より大きい配置を許可する
+    enableLargerThanScreen: true,
     webPreferences: {
       preload: preloadPath(),
       nodeIntegration: false,
@@ -225,9 +228,20 @@ export function createOverlayWindow(): BrowserWindow {
   })
 
   overlayWindow.setAlwaysOnTop(true, 'screen-saver')
+  if (process.platform === 'darwin') {
+    // 別のデスクトップ(Space)や、フルスクリーン表示中のアプリの上でも範囲選択できるようにする
+    overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+    // 念のため、作成後にも画面全体の位置・サイズを指定し直す
+    overlayWindow.setBounds({ x, y, width, height })
+  }
   // マウスイベント(クリックやドラッグ)をこのウィンドウでちゃんと受け取れるようにする
   overlayWindow.setIgnoreMouseEvents(false)
   overlayWindow.loadURL(rendererUrl('overlay'))
+  // macOSでは他のアプリが前面にあるとEscキーが届かないため、アプリごと前面に出してフォーカスする
+  overlayWindow.once('ready-to-show', () => {
+    if (process.platform === 'darwin') app.focus({ steal: true })
+    overlayWindow.focus()
+  })
 
   return overlayWindow
 }

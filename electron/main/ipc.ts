@@ -27,7 +27,16 @@
  *   ウィンドウと重なっていれば「ドロップされた」とみなす方式にしている
  */
 
-import { app, desktopCapturer, ipcMain, Notification, screen, shell } from 'electron'
+import {
+  app,
+  desktopCapturer,
+  dialog,
+  ipcMain,
+  Notification,
+  screen,
+  shell,
+  systemPreferences
+} from 'electron'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { MascotTaskTier, RuntimeApiConfig } from '@shared/constants'
@@ -270,6 +279,32 @@ function isAppTempFile(filePath: unknown): boolean {
   )
 }
 
+/**
+ * macOSで「画面収録」が許可されていない時に、許可の手順を案内するダイアログを出す。
+ * 「システム設定を開く」を押すと、画面収録の設定画面を直接開く。
+ * 許可した後はアプリの再起動が必要(macOSの仕様)。
+ */
+async function showScreenRecordingPermissionGuide(): Promise<void> {
+  const target = app.isPackaged
+    ? 'MoguLis'
+    : '開発中は npm run dev を実行したアプリ(ターミナルなど)'
+  const { response } = await dialog.showMessageBox({
+    type: 'info',
+    buttons: ['システム設定を開く', 'あとで'],
+    defaultId: 0,
+    cancelId: 1,
+    message: 'スクショには「画面収録」の許可が必要です',
+    detail:
+      `システム設定 > プライバシーとセキュリティ > 画面収録とシステムオーディオ録音 で、` +
+      `${target} をオンにしてください。\n許可した後は、アプリを一度終了してから起動し直してください。`
+  })
+  if (response === 0) {
+    await shell.openExternal(
+      'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'
+    )
+  }
+}
+
 /** 2つの矩形(ウィンドウの位置とサイズ)が少しでも重なっているかを判定する */
 function rectsOverlap(
   a: { x: number; y: number; width: number; height: number },
@@ -297,8 +332,26 @@ async function captureScreenRegion(): Promise<ScreenCaptureResult | null> {
     height: Math.round(primaryDisplay.size.height * scaleFactor)
   }
 
-  // OSから画面全体の静止画(ソース一覧)を取得する
-  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize })
+  // macOSは「画面収録」の許可が無いと画面を取り込めない。拒否されている時は
+  // 失敗の顔を見せるだけでなく、許可の手順を案内してシステム設定を開けるようにする
+  if (process.platform === 'darwin') {
+    const status = systemPreferences.getMediaAccessStatus('screen')
+    if (status === 'denied' || status === 'restricted') {
+      await showScreenRecordingPermissionGuide()
+      return null
+    }
+  }
+
+  // OSから画面全体の静止画(ソース一覧)を取得する。
+  // macOSで許可がまだ決まっていない(not-determined)場合は、ここでOSの許可ダイアログが出る
+  let sources: Electron.DesktopCapturerSource[]
+  try {
+    sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize })
+  } catch (error) {
+    if (process.platform !== 'darwin') throw error
+    await showScreenRecordingPermissionGuide()
+    return null
+  }
   // メインディスプレイに対応するソースを探す(見つからなければ先頭を使う)
   const source = sources.find((s) => s.display_id === String(primaryDisplay.id)) ?? sources[0]
   if (!source) return null
@@ -306,6 +359,11 @@ async function captureScreenRegion(): Promise<ScreenCaptureResult | null> {
   const fullImage = source.thumbnail
   // 範囲選択用の透明なオーバーレイウィンドウを表示する
   const overlayWindow = createOverlayWindow()
+  // 範囲選択が終わるとウィンドウは閉じられるため、座標の基準になる位置を先に覚えておく
+  let overlayContentBounds = overlayWindow.getContentBounds()
+  overlayWindow.webContents.once('did-finish-load', () => {
+    if (!overlayWindow.isDestroyed()) overlayContentBounds = overlayWindow.getContentBounds()
+  })
 
   // オーバーレイ側から「範囲を確定した(overlay:region-confirmed)」または
   // 「キャンセルした(overlay:region-cancelled)」の通知が来るのを待つ。
@@ -342,12 +400,20 @@ async function captureScreenRegion(): Promise<ScreenCaptureResult | null> {
     return null
   }
 
+  // 選択範囲はオーバーレイウィンドウ内の座標なので、画面全体の座標へ直す。
+  // (macOSでオーバーレイがメニューバー/Dockを避けて配置された場合でも、ずれずに切り抜ける)
+  const offsetX = overlayContentBounds.x - primaryDisplay.bounds.x
+  const offsetY = overlayContentBounds.y - primaryDisplay.bounds.y
+  const imageSize = fullImage.getSize()
+  const cropX = Math.max(0, Math.round((region.x + offsetX) * scaleFactor))
+  const cropY = Math.max(0, Math.round((region.y + offsetY) * scaleFactor))
+
   // 選択された範囲(CSSピクセル)を、実ピクセル(scaleFactor倍)に変換して画像を切り抜く
   const cropped = fullImage.crop({
-    x: Math.round(region.x * scaleFactor),
-    y: Math.round(region.y * scaleFactor),
-    width: Math.round(region.width * scaleFactor),
-    height: Math.round(region.height * scaleFactor)
+    x: cropX,
+    y: cropY,
+    width: Math.min(Math.round(region.width * scaleFactor), imageSize.width - cropX),
+    height: Math.min(Math.round(region.height * scaleFactor), imageSize.height - cropY)
   })
 
   // 切り抜いた画像をPNG形式のバイト列に変換し、一時フォルダにファイルとして保存する
