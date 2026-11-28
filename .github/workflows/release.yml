@@ -1,0 +1,46 @@
+# MoguLisのMac用・Windows用インストーラーを作り、GitHub Releasesに公開する。
+# 「v0.1.0」のようなタグをpushすると動く(Actions画面から手動でも実行できる)。
+# 紹介ページ(site/)のダウンロードボタンは、ここで公開される最新リリースのファイルへリンクしている。
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: --mac
+          - os: windows-latest
+            platform: --win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # テストはMacの方だけで実行する(パス表記の違いでWindowsでは前提が合わないものがあるため)
+      - run: npm test
+        if: runner.os == 'macOS'
+
+      - run: npm run build
+
+      # Apple/Windowsの署名用証明書は無いため、証明書の自動検出を止めて未署名(Macはアドホック署名)で作る
+      - run: npx electron-builder ${{ matrix.platform }} --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'

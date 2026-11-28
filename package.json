@@ -2,6 +2,8 @@
   "name": "mogulis",
   "version": "0.1.0",
   "description": "Desktop pet-based assignment management app for students.",
+  "author": "aoilv99",
+  "homepage": "https://github.com/aoilv99/Relic-intern",
   "private": true,
   "engines": {
     "node": ">=20 <23"
@@ -13,6 +15,8 @@
     "build": "electron-vite build",
     "package:win": "npm run build && electron-builder --win --dir",
     "package:mac": "npm run build && electron-builder --mac --dir",
+    "dist:win": "npm run build && electron-builder --win --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --publish never",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",

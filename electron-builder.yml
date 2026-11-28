@@ -21,18 +21,47 @@ extraResources:
     filter:
       - "**/*"
 
+# 配布用インストーラー。ファイル名にバージョンを入れないことで、紹介ページから
+# 「最新リリースの同じ名前のファイル」へ固定リンクできるようにする
+# (https://github.com/aoilv99/Relic-intern/releases/latest/download/<ファイル名>)
 win:
-  # package:winの--dirと設定の両方でunpacked directoryだけを明示する。
   target:
-    - dir
+    - target: nsis
+      arch:
+        - x64
   icon: icon.ico
+  artifactName: MoguLis-Windows-Setup.${ext}
+
+nsis:
+  # ダブルクリックでそのままインストールし、スタートメニューとデスクトップにショートカットを作る
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: MoguLis
 
 mac:
-  # package:macでも--dirと同様、署名なしの.appだけを作る(配布用dmgは未設定)
   target:
-    - dir
+    - target: dmg
+      arch:
+        - arm64
+        - x64
   category: public.app-category.productivity
   # icon.png(257px)はmacOSの最小512pxに満たないため、1024pxへ拡大した版を使う
   icon: icon-mac.png
-  # 未署名のローカルビルドなので署名をスキップする
-  identity: null
+  # Apple Developerの証明書が無いため、アドホック署名("-")だけを行う。
+  # 未署名(署名が壊れた状態)だとダウンロードしたアプリが「壊れている」と表示されて開けないため
+  identity: "-"
+  # Hardened Runtimeは公証(notarize)用。アドホック署名と組み合わせると起動に失敗することがあるため切る
+  hardenedRuntime: false
+  artifactName: MoguLis-Mac-${arch}.${ext}
+
+dmg:
+  title: MoguLis
+
+# GitHub ActionsからGitHub Releasesへインストーラーを公開する(.github/workflows/release.yml)
+publish:
+  provider: github
+  owner: aoilv99
+  repo: Relic-intern
+  releaseType: release
