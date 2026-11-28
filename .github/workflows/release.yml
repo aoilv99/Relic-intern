@@ -8,6 +8,15 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      only:
+        description: '作り直すインストーラー(公開済みのリリースに追加する)'
+        type: choice
+        default: all
+        options:
+          - all
+          - mac
+          - win
 
 permissions:
   contents: write
@@ -17,11 +26,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-            platform: --mac
-          - os: windows-latest
-            platform: --win
+        include: ${{ fromJSON(
+          inputs.only == 'mac' && '[{"os":"macos-latest","platform":"--mac"}]' ||
+          inputs.only == 'win' && '[{"os":"windows-latest","platform":"--win"}]' ||
+          '[{"os":"macos-latest","platform":"--mac"},{"os":"windows-latest","platform":"--win"}]'
+          ) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +45,9 @@ jobs:
       # テストはMacの方だけで実行する(パス表記の違いでWindowsでは前提が合わないものがあるため)
       - run: npm test
         if: runner.os == 'macOS'
+        env:
+          # テストは日本時間で動く前提(締切の表示・正規化)。ランナーはUTCなので合わせる
+          TZ: Asia/Tokyo
 
       - run: npm run build
 
