@@ -1,0 +1,62 @@
+# Windows用にパッケージしたアプリを実際に起動し、起動ログと画面のスクリーンショットを残す。
+# 手元にWindowsが無いため、「インストールできたが開けない」等の調査に使う(Actions画面から手動実行)。
+name: Windows smoke test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: npx electron-builder --win --dir --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Launch packaged app and collect logs
+        shell: pwsh
+        run: |
+          $env:ELECTRON_ENABLE_LOGGING = '1'
+          $env:ELECTRON_ENABLE_STACK_DUMPING = '1'
+          New-Item -ItemType Directory -Force smoke | Out-Null
+          $exe = Resolve-Path 'release/win-unpacked/MoguLis.exe'
+          $proc = Start-Process -FilePath $exe -PassThru `
+            -RedirectStandardOutput smoke/stdout.log -RedirectStandardError smoke/stderr.log
+          Start-Sleep -Seconds 25
+          "exited: $($proc.HasExited)  exitCode: $(if ($proc.HasExited) { $proc.ExitCode } else { '-' })" | Tee-Object smoke/summary.txt
+          Get-Process MoguLis -ErrorAction SilentlyContinue | Select-Object Id, MainWindowTitle, Responding | Format-Table | Out-String | Tee-Object -Append smoke/summary.txt
+          try {
+            $r = Invoke-WebRequest -Uri 'http://127.0.0.1:3000/api/v1/health' -UseBasicParsing -TimeoutSec 5
+            "health: $($r.StatusCode)" | Tee-Object -Append smoke/summary.txt
+          } catch {
+            "health: $($_.Exception.Response.StatusCode.value__) $($_.Exception.Message)" | Tee-Object -Append smoke/summary.txt
+          }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bitmap.Save('smoke/screen.png')
+          Get-ChildItem "$env:APPDATA" -Directory | Where-Object Name -match 'mogulis' | ForEach-Object {
+            "userData: $($_.FullName)" | Tee-Object -Append smoke/summary.txt
+            Get-ChildItem $_.FullName -Recurse -File | Select-Object FullName, Length | Format-Table | Out-String | Tee-Object -Append smoke/summary.txt
+          }
+          Write-Host '----- stdout -----'; Get-Content smoke/stdout.log -ErrorAction SilentlyContinue
+          Write-Host '----- stderr -----'; Get-Content smoke/stderr.log -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-smoke
+          path: smoke/
