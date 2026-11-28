@@ -36,7 +36,8 @@ interface AcornSnackProps {
 }
 
 export function AcornSnack({ kind, from, showHeart }: AcornSnackProps): JSX.Element {
-  const start = from ?? { x: 46, y: -84 }
+  // 既定の飛び始め位置は、もぐたの頭の右上(ウィンドウはもぐたぴったりの大きさなので、枠内に収まる位置)
+  const start = from ?? { x: 36, y: -44 }
   const style = {
     left: `${MASCOT_MOUTH_POSITION.x * 100}%`,
     top: `${MASCOT_MOUTH_POSITION.y * 100}%`,

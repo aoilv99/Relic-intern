@@ -40,7 +40,9 @@ export function MascotMenu({
   onMinimize
 }: MascotMenuProps): JSX.Element {
   return (
-    <div className="absolute bottom-full right-0 mb-2 w-40 overflow-hidden rounded-2xl border border-secondary/60 bg-surface shadow-xl">
+    <div
+      data-mascot-hitbox=""
+      className="absolute bottom-full right-0 mb-2 w-40 overflow-hidden rounded-2xl border border-secondary/60 bg-surface shadow-xl">
       <button
         type="button"
         onClick={onScreenshot}

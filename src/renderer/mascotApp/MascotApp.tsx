@@ -35,6 +35,7 @@ import { updateTaskStatus } from '@renderer/services/api/taskApi'
 import { useMascotStore } from '@renderer/stores/mascotStore'
 import type { Task } from '@shared/types/api'
 import { useAcornSnack, type AcornSnackPhase } from './useAcornSnack'
+import { useFitMascotWindow } from './useFitMascotWindow'
 import { useMascotChatter } from './useMascotChatter'
 import { useMascotTaskTier } from './useMascotTaskTier'
 
@@ -115,8 +116,26 @@ export function MascotApp(): JSX.Element {
   }, [])
   // キャラクター本体の枠。どんぐりの飛び始め位置を「口元からの相対位置」に直すために使う
   const characterAnchorRef = useRef<HTMLDivElement>(null)
+  // ウィンドウ全体のルート要素。中身ぴったりにウィンドウの大きさを合わせるために測る
+  const rootRef = useRef<HTMLDivElement>(null)
 
   const resetToIdle = useCallback(() => setState('idle'), [setState])
+
+  // ウィンドウを中身ぴったりの大きさにした結果、ウィンドウの位置(左上)が変わるので、
+  // ドラッグ用の位置キャッシュも同じだけずらす。ドラッグ中なら基準位置もずらし、
+  // 吹き出しが消えた瞬間などにもぐたがマウスから離れて飛ばないようにする
+  const handleWindowFitted = useCallback((position: { x: number; y: number }) => {
+    const dx = position.x - lastKnownPosition.current.x
+    const dy = position.y - lastKnownPosition.current.y
+    lastKnownPosition.current = position
+    if (dragOrigin.current) {
+      dragOrigin.current = {
+        ...dragOrigin.current,
+        winX: dragOrigin.current.winX + dx,
+        winY: dragOrigin.current.winY + dy
+      }
+    }
+  }, [])
 
   // マウント時に一度、メインプロセスから現在のウィンドウ位置を取得してキャッシュしておく
   useEffect(() => {
@@ -454,6 +473,9 @@ export function MascotApp(): JSX.Element {
   //   isScreenshotDragging)は、従来通り「ホバー時」の顔のまま
   // - 単にマウスを乗せただけ(よしよしするほど動かしていない)では見た目を変えない
   // - それ以外は通常の顔
+  // 当たり判定を、もぐた本体と表示中の吹き出し・メニュー・タスク一覧の範囲だけにする
+  useFitMascotWindow(rootRef, [tier, bubble, menuOpen, taskPanelOpen], handleWindowFitted)
+
   const tierImages = MASCOT_TIER_IMAGES[tier]
   // どんぐりを食べている間は、段階ごとに 待ち構える顔→もぐもぐ顔→嬉しい顔 にする
   const snackImage =
@@ -478,7 +500,7 @@ export function MascotApp(): JSX.Element {
               : tierImages.normal)
 
   return (
-    <div className="relative h-full w-full">
+    <div ref={rootRef} className="relative h-full w-full">
       {/*
         Fixed-size anchor pinned to the bottom-right of the (taller) mascot
         window. The popup menu and speech bubble are positioned relative to
@@ -492,6 +514,7 @@ export function MascotApp(): JSX.Element {
       */}
       <div
         ref={characterAnchorRef}
+        data-mascot-hitbox=""
         className="absolute bottom-2 right-2"
         style={{
           // タスク状況(tier)に応じて、キャラクター自体の表示サイズも拡大する

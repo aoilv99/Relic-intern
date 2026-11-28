@@ -28,6 +28,7 @@ const VARIANT_CLASS: Record<SpeechBubbleVariant, string> = {
 export function SpeechBubble({ message, variant = 'default' }: SpeechBubbleProps): JSX.Element {
   return (
     <div
+      data-mascot-hitbox=""
       className={`absolute -top-2 left-1/2 w-max max-w-[144px] -translate-x-1/2 -translate-y-full rounded-2xl px-3 py-1.5 text-center text-xs leading-snug shadow-lg ${VARIANT_CLASS[variant]}`}
     >
       {message}

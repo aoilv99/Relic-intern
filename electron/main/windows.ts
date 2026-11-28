@@ -16,7 +16,12 @@
 
 import { app, BrowserWindow, screen } from 'electron'
 import path from 'node:path'
-import { MASCOT_TIER_SIZE_SCALE, MASCOT_WINDOW_SIZE, type MascotTaskTier } from '@shared/constants'
+import {
+  MASCOT_CHARACTER_SIZE,
+  MASCOT_TIER_SIZE_SCALE,
+  MASCOT_WINDOW_SIZE,
+  type MascotTaskTier
+} from '@shared/constants'
 import { bundledResourcePath } from './resourcePath'
 
 // メインウィンドウとマスコットウィンドウは、アプリ全体で1つだけ存在させたいので
@@ -140,12 +145,57 @@ function mascotBoundsForTier(tier: MascotTaskTier): { width: number; height: num
   return { width, height, x, y }
 }
 
-/** タスクtierに応じて、既存のもぐたウィンドウの大きさ・位置を変える(右下アンカーを保つ) */
+// もぐたウィンドウの中で、キャラクター本体が右端・下端から何px離れて置かれているか
+// (MascotApp.tsxのキャラクター枠 `bottom-2 right-2` と揃える)
+const MASCOT_CHARACTER_INSET = 8
+
+// 現在のタスクtier。キャラクター本体の大きさ(スクショプレビューの配置位置)の計算に使う
+let currentMascotTier: MascotTaskTier = 'task0'
+
+/**
+ * タスクtierを覚えておく。ウィンドウの大きさ自体は、中身(キャラクター・吹き出し・
+ * メニュー)に合わせてfitMascotWindowで決めるため、ここでは変えない。
+ * (以前はtierが変わるたびに画面右下へ戻していたため、動かしたもぐたが勝手に戻っていた)
+ */
 export function resizeMascotWindowForTier(tier: MascotTaskTier): void {
+  currentMascotTier = tier
+}
+
+/**
+ * もぐたウィンドウを、いま表示している中身がぴったり収まる大きさにする。
+ * 当たり判定=ウィンドウの範囲なので、透明な余白をクリックしても裏のアプリに届くようになる。
+ * 中身はウィンドウの右下を基準に配置されているため、右下の角を固定したまま大きさを変える。
+ * 変更後のウィンドウ位置を返す(レンダラー側のドラッグ用キャッシュを更新するため)。
+ */
+export function fitMascotWindow(size: { width: number; height: number }): { x: number; y: number } {
   const win = mascotWindow
-  if (!win || win.isDestroyed()) return
-  const { width, height, x, y } = mascotBoundsForTier(tier)
-  win.setBounds({ width, height, x, y })
+  if (!win || win.isDestroyed()) return { x: 0, y: 0 }
+  const current = win.getBounds()
+  const width = Math.max(1, Math.ceil(size.width))
+  const height = Math.max(1, Math.ceil(size.height))
+  if (width === current.width && height === current.height) {
+    return { x: current.x, y: current.y }
+  }
+  const x = current.x + current.width - width
+  const y = current.y + current.height - height
+  win.setBounds({ x, y, width, height })
+  return { x, y }
+}
+
+/** もぐた本体(キャラクター画像の枠)の、画面上の位置と大きさ */
+export function getMascotCharacterBounds(): { x: number; y: number; width: number; height: number } | null {
+  const win = mascotWindow
+  if (!win || win.isDestroyed()) return null
+  const bounds = win.getBounds()
+  const scale = MASCOT_TIER_SIZE_SCALE[currentMascotTier]
+  const width = Math.round(MASCOT_CHARACTER_SIZE.width * scale)
+  const height = Math.round(MASCOT_CHARACTER_SIZE.height * scale)
+  return {
+    x: bounds.x + bounds.width - MASCOT_CHARACTER_INSET - width,
+    y: bounds.y + bounds.height - MASCOT_CHARACTER_INSET - height,
+    width,
+    height
+  }
 }
 
 /**
@@ -279,9 +329,13 @@ export function createScreenshotPreviewWindow(filePath: string): BrowserWindow {
   const mascot = mascotWindow
   const primaryDisplay = screen.getPrimaryDisplay()
   const { width: sw, x: ox, y: oy } = primaryDisplay.workArea
-  const [mascotX, mascotY] = mascot ? mascot.getPosition() : [ox + sw - MASCOT_WINDOW_SIZE.width - 24, oy]
-  const x = mascotX - (SCREENSHOT_PREVIEW_SIZE.width - MASCOT_WINDOW_SIZE.width) / 2
-  const y = mascotY - SCREENSHOT_PREVIEW_SIZE.height - 12
+  // もぐたのウィンドウは中身に合わせて大きさが変わるため、キャラクター本体の位置を基準に、
+  // 頭のすぐ上・左右中央にプレビューを出す
+  const character = mascot ? getMascotCharacterBounds() : null
+  const x = character
+    ? character.x + character.width / 2 - SCREENSHOT_PREVIEW_SIZE.width / 2
+    : ox + sw - SCREENSHOT_PREVIEW_SIZE.width - 24
+  const y = character ? character.y - SCREENSHOT_PREVIEW_SIZE.height - 12 : oy
 
   screenshotPreviewWindow = new BrowserWindow({
     width: SCREENSHOT_PREVIEW_SIZE.width,

@@ -110,6 +110,8 @@ const api: MoguLisDesktopAPI = {
   },
   // タスクtierに応じてもぐたウィンドウの大きさを変える
   resizeMascotWindow: (tier) => ipcRenderer.invoke('mogulis:resize-mascot-window', tier),
+  // もぐたウィンドウを中身ぴったりの大きさにする
+  fitMascotWindow: (size) => ipcRenderer.invoke('mogulis:fit-mascot-window', size),
   // OSの既定のブラウザで外部URLを開く
   openExternal: (url) => ipcRenderer.invoke('mogulis:open-external', url)
 }

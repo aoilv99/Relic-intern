@@ -167,6 +167,11 @@ export interface MoguLisDesktopAPI {
   /** Resizes the mascot window (and repositions to keep it bottom-right anchored) for the given task tier. */
   // (タスクtierに応じてもぐたウィンドウの大きさを変える。右下アンカーを保つよう位置も再計算する)
   resizeMascotWindow(tier: MascotTaskTier): Promise<void>
+  /**
+   * もぐたウィンドウを、表示中の中身ぴったりの大きさにする(右下の角は固定)。
+   * 透明な余白をクリックが素通りするよう、当たり判定を最小にするために使う。変更後の位置を返す
+   */
+  fitMascotWindow(size: { width: number; height: number }): Promise<{ x: number; y: number }>
   /** Opens a URL in the OS default browser (e.g. the tutorial's Gemini API key guide link). http(s) only. */
   // (OSの既定のブラウザで外部URLを開く。チュートリアルの案内リンク等。http(s)のみ許可)
   openExternal(url: string): Promise<void>

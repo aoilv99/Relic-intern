@@ -105,6 +105,7 @@ export function MascotTaskPanel({
 
   return (
     <div
+      data-mascot-hitbox=""
       className="absolute bottom-full right-0 z-10 mb-2 flex max-h-[300px] w-[184px] flex-col overflow-hidden rounded-2xl border border-secondary/60 bg-surface shadow-xl"
       role="dialog"
       aria-label="未完了タスク"

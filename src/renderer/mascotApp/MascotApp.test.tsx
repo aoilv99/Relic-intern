@@ -18,6 +18,7 @@ const desktop = {
   getMascotPosition: vi.fn().mockResolvedValue({ x: 0, y: 0 }),
   onScreenshotEaten: vi.fn((_callback: () => void) => vi.fn()),
   onDataChanged: vi.fn((_callback: () => void) => vi.fn()),
+  fitMascotWindow: vi.fn().mockResolvedValue({ x: 0, y: 0 }),
   onScreenshotDragging: vi.fn(() => vi.fn()),
   onMascotEvent: vi.fn((_callback: (mascotEvent: MascotNotificationEvent) => void) => vi.fn()),
   openMainWindowAtRoute: vi.fn().mockResolvedValue(undefined),

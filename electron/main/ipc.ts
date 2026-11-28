@@ -51,6 +51,8 @@ import {
   getMainWindow,
   getMascotWindow,
   getScreenshotPreviewWindow,
+  fitMascotWindow,
+  getMascotCharacterBounds,
   resizeMascotWindowForTier
 } from './windows'
 
@@ -230,7 +232,11 @@ export function registerIpcHandlers(runtimeApiConfig: RuntimeApiConfig): void {
       return { dropped: false }
     }
 
-    const dropped = rectsOverlap(previewWindow.getBounds(), mascotWindow.getBounds())
+    // 吹き出しやメニューではなく、もぐた本体に重ねた時だけ「食べさせた」とみなす
+    const dropped = rectsOverlap(
+      previewWindow.getBounds(),
+      getMascotCharacterBounds() ?? mascotWindow.getBounds()
+    )
     if (!dropped) return { dropped: false }
 
     previewWindow.close()
@@ -250,6 +256,12 @@ export function registerIpcHandlers(runtimeApiConfig: RuntimeApiConfig): void {
   ipcMain.handle('mogulis:resize-mascot-window', async (_event, tier: MascotTaskTier) => {
     resizeMascotWindowForTier(tier)
   })
+
+  // もぐたウィンドウを、表示中の中身(キャラクター・吹き出し・メニュー等)ぴったりの大きさにする
+  ipcMain.handle(
+    'mogulis:fit-mascot-window',
+    async (_event, size: { width: number; height: number }) => fitMascotWindow(size)
+  )
 
   // 課題データが変更された(作成/更新/状態切替/削除)ことを、全ウィンドウへ即座にpushする。
   // ポーリングの代わりに、TaskServiceがミューテーション成功直後に発行するイベントを購読する。
