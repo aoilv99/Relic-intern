@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MoguLis（もぐリス）｜スクショを食べさせるだけの課題管理アプリ</title>
+    <meta
+      name="description"
+      content="課題画面のスクショをデスクトップのリス「もぐた」に食べさせるだけで、AIが課題名・締切・提出方法を読み取って登録。Mac / Windows 対応の無料デスクトップアプリです。"
+    />
+    <meta property="og:title" content="MoguLis（もぐリス）" />
+    <meta property="og:description" content="スクショを食べさせるだけで課題を登録できる、デスクトップ常駐型の課題管理アプリ" />
+    <meta property="og:image" content="/images/moguta-hero.png" />
+    <link rel="icon" href="/images/acorn.png" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#top">
+        <img src="/images/acorn.png" alt="" width="28" height="35" />
+        <span>MoguLis</span>
+      </a>
+      <nav>
+        <a href="#features">できること</a>
+        <a href="#how">使い方</a>
+        <a href="#download">ダウンロード</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">学生のための デスクトップ常駐 課題管理アプリ</p>
+          <h1>課題のスクショを<br />もぐたに<span class="nowrap"><span class="accent">食べさせる</span>だけ。</span></h1>
+          <p class="lead">
+            LMS・Teams・Classroom の課題画面をスクショして、デスクトップにいるリスの「もぐた」に渡すと、
+            AI が課題名・科目・締切・提出方法・やることを読み取って登録します。
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#download">無料でダウンロード</a>
+            <span class="platforms">Mac / Windows 対応</span>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="bubble">もぐもぐ…解析するね！</div>
+          <img src="/images/moguta-hero.png" alt="デスクトップに住むリスのもぐた" width="420" height="385" />
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <h2>できること</h2>
+        <div class="features">
+          <article class="feature">
+            <img src="/images/moguta-munch.png" alt="" width="120" height="110" />
+            <h3>スクショで課題登録</h3>
+            <p>
+              範囲を選んでスクショし、もぐたにドラッグするだけ。テキストや PDF も渡せます。AI が締切の書き方の揺れ（「8/8」「８月８日（金）」など）も読み取ります。
+            </p>
+          </article>
+          <article class="feature">
+            <img src="/images/moguta-happy.png" alt="" width="120" height="110" />
+            <h3>もぐたからそのまま完了</h3>
+            <p>
+              もぐたをクリックして「タスク確認」を開けば、締切の近い順に未完了の課題が並びます。チェックすると、もぐたがどんぐりを食べて完了です。
+            </p>
+          </article>
+          <article class="feature">
+            <img src="/images/moguta-overdue.png" alt="" width="120" height="110" />
+            <h3>表情で締切がわかる</h3>
+            <p>
+              課題の数や締切の近さで、もぐたの表情や大きさが変わります。画面の端に目をやるだけで、今どれくらい追い込まれているかがわかります。
+            </p>
+          </article>
+          <article class="feature">
+            <img src="/images/moguta-normal.png" alt="" width="120" height="110" />
+            <h3>データは自分の PC に</h3>
+            <p>
+              登録した課題はパソコンの中に保存されます。AI 解析に使う Gemini の API キーも暗号化して保存します。アカウント登録は不要です。
+            </p>
+          </article>
+        </div>
+
+        <div class="moods">
+          <p class="moods-title">タスクの状況で、もぐたの顔が変わります</p>
+          <ul>
+            <li><img src="/images/moguta-normal.png" alt="" width="100" height="92" /><span>課題なし</span></li>
+            <li><img src="/images/moguta-busy.png" alt="" width="100" height="92" /><span>たくさん</span></li>
+            <li><img src="/images/moguta-overdue.png" alt="" width="100" height="92" /><span>締切が近い</span></li>
+            <li><img src="/images/moguta-happy.png" alt="" width="100" height="92" /><span>登録・完了</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="how" class="section">
+        <h2>使い方</h2>
+        <ol class="steps">
+          <li>
+            <span class="step-number">1</span>
+            <div>
+              <h3>インストールして起動</h3>
+              <p>画面の右下にもぐたが現れます。最初に Gemini の API キーを設定します（Google AI Studio で無料で作れます）。</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">2</span>
+            <div>
+              <h3>もぐたをクリック →「スクショ」</h3>
+              <p>課題が書かれた範囲をドラッグで選び、撮れたスクショをもぐたへドラッグして食べさせます。</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">3</span>
+            <div>
+              <h3>内容を確認して登録</h3>
+              <p>AI が読み取った課題名・締切・提出方法・やることを確認して「登録」。あとはもぐたが締切を見守ります。</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section id="download" class="section download">
+        <h2>ダウンロード</h2>
+        <p class="download-lead">無料です。お使いのパソコンに合わせて選んでください。</p>
+        <div class="download-cards">
+          <article class="download-card" data-os="mac">
+            <h3>Mac</h3>
+            <p class="requirement">macOS 11 以降</p>
+            <a class="button primary" href="https://github.com/aoilv99/Relic-intern/releases/latest/download/MoguLis-Mac-arm64.dmg">
+              Apple シリコン（M1〜）
+            </a>
+            <a class="button secondary" href="https://github.com/aoilv99/Relic-intern/releases/latest/download/MoguLis-Mac-x64.dmg">
+              Intel プロセッサ
+            </a>
+            <p class="hint">どちらかわからない時は、画面左上の Apple メニュー →「この Mac について」の「チップ」を確認してください。</p>
+          </article>
+          <article class="download-card" data-os="windows">
+            <h3>Windows</h3>
+            <p class="requirement">Windows 10 / 11（64ビット）</p>
+            <a class="button primary" href="https://github.com/aoilv99/Relic-intern/releases/latest/download/MoguLis-Windows-Setup.exe">
+              Windows 版をダウンロード
+            </a>
+          </article>
+        </div>
+
+        <div class="install-notes">
+          <details>
+            <summary>Mac で「開けません」と表示されたとき</summary>
+            <p>MoguLis は Apple の審査（公証）を受けていない個人開発のアプリのため、初回は確認が表示されます。</p>
+            <ol>
+              <li>ダウンロードした .dmg を開き、MoguLis を「アプリケーション」フォルダへドラッグします。</li>
+              <li>MoguLis を開き、警告が出たら「完了」を押して閉じます。</li>
+              <li>「システム設定」→「プライバシーとセキュリティ」を開き、下の方にある「このまま開く」を押します。</li>
+            </ol>
+            <p>スクショ機能を使うには、「プライバシーとセキュリティ」→「画面収録とシステムオーディオ録音」で MoguLis をオンにし、アプリを起動し直してください。</p>
+          </details>
+          <details>
+            <summary>Windows で「PC が保護されました」と表示されたとき</summary>
+            <p>MoguLis はコード署名をしていない個人開発のアプリのため、初回に Microsoft Defender SmartScreen の確認が表示されます。</p>
+            <ol>
+              <li>表示された画面の「詳細情報」を押します。</li>
+              <li>「実行」を押すとインストールが始まります。</li>
+            </ol>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <img src="/images/acorn.png" alt="" width="20" height="25" />
+      <p>MoguLis ・ ソースコードは <a href="https://github.com/aoilv99/Relic-intern">GitHub</a> で公開しています。</p>
+    </footer>
+
+    <script>
+      // 見ている端末が Mac / Windows なら、そのダウンロードカードを先頭に出して目立たせる
+      ;(function () {
+        var platform = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent).toLowerCase()
+        var os = platform.indexOf('mac') !== -1 ? 'mac' : platform.indexOf('win') !== -1 ? 'windows' : null
+        if (!os) return
+        var card = document.querySelector('.download-card[data-os="' + os + '"]')
+        if (!card) return
+        card.classList.add('is-recommended')
+        card.parentNode.insertBefore(card, card.parentNode.firstChild)
+      })()
+    </script>
+  </body>
+</html>

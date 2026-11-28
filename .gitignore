@@ -165,7 +165,7 @@ venv.bak/
 .ropeproject
 
 # mkdocs documentation
-/site
+# /site は紹介ページ(Vercelで公開)に使うため除外しない
 
 # mypy
 .mypy_cache/
