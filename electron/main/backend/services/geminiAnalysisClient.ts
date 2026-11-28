@@ -2,7 +2,8 @@ import { ApiError as GoogleApiError, GoogleGenAI } from '@google/genai'
 import type { Part } from '@google/genai'
 import type { AnalysisInput } from './analysisInput'
 
-export const GEMINI_MODEL = 'gemini-3.6-flash'
+// 課題の解析に使うGeminiのモデル。軽くて速い Gemini 2.5 Flash-Lite を使う
+export const GEMINI_MODEL = 'gemini-2.5-flash-lite'
 export const GEMINI_TIMEOUT_MS = 90_000
 
 export type GeminiClientErrorKind =
