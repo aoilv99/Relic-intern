@@ -67,8 +67,8 @@ export const DEFAULT_DEADLINE_TIME = '23:59'
  */
 export const MASCOT_WINDOW_SIZE = { width: 200, height: 504 } as const
 
-// マスコットキャラクター本体の表示サイズ
-export const MASCOT_CHARACTER_SIZE = { width: 180, height: 180 } as const
+// マスコットキャラクター本体の表示サイズ(元は180x180。Macで大きく感じたため140x140に縮小)
+export const MASCOT_CHARACTER_SIZE = { width: 140, height: 140 } as const
 
 /**
  * タスク状況(tier)。main(ウィンドウサイズ決定)とrenderer(表情・吹き出し)の

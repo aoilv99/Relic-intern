@@ -28,7 +28,7 @@ const VARIANT_CLASS: Record<SpeechBubbleVariant, string> = {
 export function SpeechBubble({ message, variant = 'default' }: SpeechBubbleProps): JSX.Element {
   return (
     <div
-      className={`absolute -top-2 left-1/2 w-max max-w-[160px] -translate-x-1/2 -translate-y-full rounded-2xl px-3 py-1.5 text-center text-xs leading-snug shadow-lg ${VARIANT_CLASS[variant]}`}
+      className={`absolute -top-2 left-1/2 w-max max-w-[144px] -translate-x-1/2 -translate-y-full rounded-2xl px-3 py-1.5 text-center text-xs leading-snug shadow-lg ${VARIANT_CLASS[variant]}`}
     >
       {message}
       {/* 吹き出しの「しっぽ」。正方形を45度回転させて三角形風に見せている */}
