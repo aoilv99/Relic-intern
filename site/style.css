@@ -1,4 +1,4 @@
-/* MoguLis 紹介・ダウンロードページ。配色はアプリ本体(tailwind.config.js)と揃えている */
+/* MogList 紹介・ダウンロードページ。配色はアプリ本体(tailwind.config.js)と揃えている */
 :root {
   --primary: #d9721f;
   --primary-dark: #b85c12;
@@ -47,6 +47,18 @@ a {
   background: rgba(255, 249, 242, 0.92);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid rgba(217, 184, 146, 0.4);
+}
+
+.brand img {
+  display: block;
+  height: 36px;
+  width: auto;
+}
+
+.hero-logo {
+  display: block;
+  width: min(100%, 360px);
+  margin: 0 0 20px;
 }
 
 .brand {
@@ -367,6 +379,94 @@ h2 {
   font-size: 12px;
 }
 
+.hint.warning {
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+.first-launch {
+  max-width: 900px;
+  margin: 36px auto 0;
+  padding: 28px;
+  border: 2px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.first-launch h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.first-launch > p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.first-launch-methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.method {
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--background);
+}
+
+.method-title {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.method ol {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.method-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #2f2a25;
+}
+
+.command code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  color: #fff;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.copy-button {
+  flex: none;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .install-notes {
   display: grid;
   gap: 12px;
@@ -417,12 +517,20 @@ h2 {
     justify-content: center;
   }
 
+  .hero-logo {
+    margin: 0 auto 20px;
+  }
+
   .features {
     grid-template-columns: repeat(2, 1fr);
   }
 
   .download-cards {
     grid-template-columns: minmax(0, 420px);
+  }
+
+  .first-launch-methods {
+    grid-template-columns: 1fr;
   }
 }
 

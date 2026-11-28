@@ -3,22 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MoguLis（もぐリス）｜スクショを食べさせるだけの課題管理アプリ</title>
+    <title>MogList（もぐリス）｜スクショを食べさせるだけの課題管理アプリ</title>
     <meta
       name="description"
       content="課題画面のスクショをデスクトップのリス「もぐた」に食べさせるだけで、AIが課題名・締切・提出方法を読み取って登録。Mac / Windows 対応の無料デスクトップアプリです。"
     />
-    <meta property="og:title" content="MoguLis（もぐリス）" />
+    <meta property="og:title" content="MogList（もぐリス）" />
     <meta property="og:description" content="スクショを食べさせるだけで課題を登録できる、デスクトップ常駐型の課題管理アプリ" />
-    <meta property="og:image" content="/images/moguta-hero.png" />
+    <meta property="og:image" content="/images/moglist-logo.png" />
     <link rel="icon" href="/images/acorn.png" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
     <header class="site-header">
       <a class="brand" href="#top">
-        <img src="/images/acorn.png" alt="" width="28" height="35" />
-        <span>MoguLis</span>
+        <img src="/images/moglist-logo.png" alt="MogList" width="120" height="36" />
       </a>
       <nav>
         <a href="#features">できること</a>
@@ -30,6 +29,7 @@
     <main id="top">
       <section class="hero">
         <div class="hero-text">
+          <img class="hero-logo" src="/images/moglist-logo.png" alt="MogList" width="360" height="108" />
           <p class="eyebrow">学生のための デスクトップ常駐 課題管理アプリ</p>
           <h1>課題のスクショを<br />もぐたに<span class="nowrap"><span class="accent">食べさせる</span>だけ。</span></h1>
           <p class="lead">
@@ -125,49 +125,77 @@
           <article class="download-card" data-os="mac">
             <h3>Mac</h3>
             <p class="requirement">macOS 11 以降</p>
-            <a class="button primary" href="https://github.com/aoilv99/Relic-intern/releases/latest/download/MoguLis-Mac-arm64.dmg">
+            <a class="button primary" href="https://github.com/aoilv99/Relic-intern/releases/latest/download/MogList-Mac-arm64.dmg">
               Apple シリコン（M1〜）
             </a>
-            <a class="button secondary" href="https://github.com/aoilv99/Relic-intern/releases/latest/download/MoguLis-Mac-x64.dmg">
+            <a class="button secondary" href="https://github.com/aoilv99/Relic-intern/releases/latest/download/MogList-Mac-x64.dmg">
               Intel プロセッサ
             </a>
             <p class="hint">どちらかわからない時は、画面左上の Apple メニュー →「この Mac について」の「チップ」を確認してください。</p>
+            <p class="hint warning">初めて開くときは許可が必要です。<a href="#mac-first-launch">開き方を見る</a></p>
           </article>
           <article class="download-card" data-os="windows">
             <h3>Windows</h3>
             <p class="requirement">Windows 10 / 11（64ビット）</p>
-            <a class="button primary" href="https://github.com/aoilv99/Relic-intern/releases/latest/download/MoguLis-Windows-Setup.exe">
+            <a class="button primary" href="https://github.com/aoilv99/Relic-intern/releases/latest/download/MogList-Windows-Setup.exe">
               Windows 版をダウンロード
             </a>
           </article>
         </div>
 
+        <div class="first-launch" id="mac-first-launch">
+          <h3>Mac で初めて開くときは、ここだけ必ず読んでください</h3>
+          <p>
+            MogList は Apple の有料審査（公証）を受けていない個人開発のアプリです。そのため初めて開くと
+            「“MogList”は開いていません」「Apple は…マルウェアが含まれていないことを検証できませんでした」と表示され、
+            そのままでは起動しません。壊れているわけではないので、次のどちらかの方法で一度だけ許可してください。
+          </p>
+          <div class="first-launch-methods">
+            <div class="method">
+              <p class="method-title">方法1：システム設定から許可する</p>
+              <ol>
+                <li>ダウンロードした .dmg を開き、MogList を「アプリケーション」フォルダへドラッグします。</li>
+                <li>「アプリケーション」の MogList を開きます。警告が出たら「完了」を押して閉じます（「ゴミ箱に入れる」は押さないでください）。</li>
+                <li>「システム設定」→「プライバシーとセキュリティ」を開き、いちばん下の「セキュリティ」欄にある「このまま開く」を押します。</li>
+                <li>もう一度確認が出るので「このまま開く」を押し、Mac のパスワードを入力します。</li>
+              </ol>
+            </div>
+            <div class="method">
+              <p class="method-title">方法2：ターミナルで許可する（すぐ終わります）</p>
+              <ol>
+                <li>MogList を「アプリケーション」フォルダへドラッグします。</li>
+                <li>「ターミナル」を開き、次の1行を貼り付けて return キーを押します。</li>
+              </ol>
+              <div class="command">
+                <code id="unquarantine-command">xattr -dr com.apple.quarantine /Applications/MogList.app</code>
+                <button type="button" class="copy-button" data-copy-target="unquarantine-command">コピー</button>
+              </div>
+              <p class="method-note">そのあと MogList を普通に開けば起動します。</p>
+            </div>
+          </div>
+          <p class="method-note">
+            起動すると管理画面と、画面の右下にもぐたが現れます。スクショ機能を使うには「プライバシーとセキュリティ」→
+            「画面収録とシステムオーディオ録音」で MogList をオンにし、アプリを起動し直してください。
+          </p>
+        </div>
+
         <div class="install-notes">
           <details>
-            <summary>Mac で「開けません」と表示されたとき</summary>
-            <p>MoguLis は Apple の審査（公証）を受けていない個人開発のアプリのため、初回は確認が表示されます。</p>
-            <ol>
-              <li>ダウンロードした .dmg を開き、MoguLis を「アプリケーション」フォルダへドラッグします。</li>
-              <li>MoguLis を開き、警告が出たら「完了」を押して閉じます。</li>
-              <li>「システム設定」→「プライバシーとセキュリティ」を開き、下の方にある「このまま開く」を押します。</li>
-            </ol>
-            <p>スクショ機能を使うには、「プライバシーとセキュリティ」→「画面収録とシステムオーディオ録音」で MoguLis をオンにし、アプリを起動し直してください。</p>
-          </details>
-          <details>
             <summary>Windows で「PC が保護されました」と表示されたとき</summary>
-            <p>MoguLis はコード署名をしていない個人開発のアプリのため、初回に Microsoft Defender SmartScreen の確認が表示されます。</p>
+            <p>MogList はコード署名をしていない個人開発のアプリのため、初回に Microsoft Defender SmartScreen の確認が表示されます。</p>
             <ol>
               <li>表示された画面の「詳細情報」を押します。</li>
               <li>「実行」を押すとインストールが始まります。</li>
             </ol>
+            <p>インストールが終わると MogList が起動し、管理画面と、画面の右下にもぐたが現れます。</p>
           </details>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <img src="/images/acorn.png" alt="" width="20" height="25" />
-      <p>MoguLis ・ ソースコードは <a href="https://github.com/aoilv99/Relic-intern">GitHub</a> で公開しています。</p>
+      <img src="/images/moglist-logo.png" alt="MogList" width="80" height="24" />
+      <p> ソースコードは <a href="https://github.com/aoilv99/Relic-intern">GitHub</a> で公開しています。</p>
     </footer>
 
     <script>
@@ -181,6 +209,18 @@
         card.classList.add('is-recommended')
         card.parentNode.insertBefore(card, card.parentNode.firstChild)
       })()
+
+      // ターミナル用のコマンドをワンクリックでコピーできるようにする
+      document.querySelectorAll('.copy-button').forEach(function (button) {
+        button.addEventListener('click', function () {
+          var target = document.getElementById(button.getAttribute('data-copy-target'))
+          if (!target || !navigator.clipboard) return
+          navigator.clipboard.writeText(target.textContent).then(function () {
+            button.textContent = 'コピーしました'
+            setTimeout(function () { button.textContent = 'コピー' }, 1600)
+          })
+        })
+      })
     </script>
   </body>
 </html>
