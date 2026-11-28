@@ -1,4 +1,4 @@
-# MoguLisのMac用・Windows用インストーラーを作り、GitHub Releasesに公開する。
+# MogListのMac用・Windows用インストーラーを作り、GitHub Releasesに公開する。
 # 「v0.1.0」のようなタグをpushすると動く(Actions画面から手動でも実行できる)。
 # 紹介ページ(site/)のダウンロードボタンは、ここで公開される最新リリースのファイルへリンクしている。
 name: Release

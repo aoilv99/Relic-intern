@@ -12,6 +12,7 @@
  */
 
 import { app, BrowserWindow, dialog, shell } from 'electron'
+import path from 'node:path'
 import { startBackend, stopBackend } from './backend/lifecycle'
 import { BACKEND_HOST } from '@shared/constants'
 import { resolveSettingsFilePath } from './backend/settingsPath'
@@ -23,7 +24,18 @@ import {
 import { createSafeStorageEncryptionProvider } from './backend/encryption/safeStorageEncryption'
 import { registerIpcHandlers } from './ipc'
 import { createTray } from './tray'
-import { createMascotWindow, getMainWindow, getMascotWindow, setQuitting } from './windows'
+import {
+  createMainWindow,
+  createMascotWindow,
+  getMainWindow,
+  getMascotWindow,
+  setQuitting
+} from './windows'
+
+// データの保存先(userData)は、アプリ名に関係なく以前からの「mogulis」フォルダに固定する。
+// アプリ名をMoguLisからMogListに変えると保存先フォルダ名も変わり、登録済みの課題や
+// 設定が見えなくなってしまうため。(Windows/macOSではフォルダ名の大文字小文字は区別されない)
+app.setPath('userData', path.join(app.getPath('appData'), 'mogulis'))
 
 // Windowsの通知(トースト)にアプリ名を正しく表示させるためのID設定(Windows専用API)
 if (process.platform === 'win32') {
@@ -50,24 +62,18 @@ app.on('web-contents-created', (_event, contents) => {
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
 
 if (!hasSingleInstanceLock) {
-  // 既に起動中のMoguLisがある場合、2つ目のプロセスはバックエンドを起動せず終了する
+  // 既に起動中のMogListがある場合、2つ目のプロセスはバックエンドを起動せず終了する
   app.quit()
 } else {
   let backendShutdownStarted = false
   let backendShutdownComplete = false
 
-  // 2回目の起動要求では、新しいプロセスを作らず既存ウィンドウを前面へ表示する
+  // 起動中にもう一度アイコンから起動された時は、新しいプロセスを作らず管理画面を開く。
+  // (以前は管理画面を一度も開いていないと、表示中のもぐたを「表示」するだけで
+  //  見た目には何も起きず、「インストールしたのに開けない」状態になっていた)
   app.on('second-instance', () => {
-    const mainWindow = getMainWindow()
-    if (mainWindow) {
-      mainWindow.show()
-      mainWindow.focus()
-      return
-    }
-
-    const mascotWindow = getMascotWindow()
-    mascotWindow?.show()
-    mascotWindow?.focus()
+    getMascotWindow()?.show()
+    createMainWindow()
   })
 
   // Electronの初期化後、バックエンドのlisten完了を待ってからRendererを初期化する
@@ -87,6 +93,9 @@ if (!hasSingleInstanceLock) {
       createMascotWindow()
       // タスクトレイにアイコンとメニュー(管理画面を開く/終了)を作成する
       createTray()
+      // アイコンから起動した時に何が起きたか分かるよう、管理画面も開く。
+      // 初回起動なら管理画面側(OnboardingRedirect)がそのままチュートリアルを始める
+      createMainWindow()
 
       // macOSでDockアイコンをクリックした時などに発火するイベント
       app.on('activate', () => {
@@ -140,7 +149,7 @@ if (!hasSingleInstanceLock) {
   })
 }
 
-// MoguLis lives on in the tray after its windows are hidden — only the tray's
+// MogList lives on in the tray after its windows are hidden — only the tray's
 // "終了" menu item (which flips setQuitting(true)) should actually quit the app.
 // (日本語訳: ウィンドウを閉じてもアプリは終了せずトレイに常駐し続ける。
 //  実際に終了するのは、トレイメニューの「終了」がsetQuitting(true)を呼んだ時だけ)

@@ -1,6 +1,7 @@
 {
   "name": "mogulis",
-  "version": "0.1.0",
+  "productName": "MogList",
+  "version": "0.1.1",
   "description": "Desktop pet-based assignment management app for students.",
   "author": "aoilv99",
   "homepage": "https://github.com/aoilv99/Relic-intern",

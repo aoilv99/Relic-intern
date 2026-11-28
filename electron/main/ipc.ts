@@ -298,7 +298,7 @@ function isAppTempFile(filePath: unknown): boolean {
  */
 async function showScreenRecordingPermissionGuide(): Promise<void> {
   const target = app.isPackaged
-    ? 'MoguLis'
+    ? 'MogList'
     : '開発中は npm run dev を実行したアプリ(ターミナルなど)'
   const { response } = await dialog.showMessageBox({
     type: 'info',

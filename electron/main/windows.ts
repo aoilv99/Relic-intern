@@ -112,8 +112,8 @@ export function createMainWindow(): BrowserWindow {
     mainWindow?.show()
   })
 
-  // Closing the window hides it instead of quitting — MoguLis stays resident via the tray.
-  // (日本語訳: ウィンドウを閉じても終了はせず、隠すだけにする。MoguLisはトレイに常駐し続ける)
+  // Closing the window hides it instead of quitting — MogList stays resident via the tray.
+  // (日本語訳: ウィンドウを閉じても終了はせず、隠すだけにする。MogListはトレイに常駐し続ける)
   mainWindow.on('close', (event) => {
     if (!quitting) {
       // デフォルトの「閉じる」動作をキャンセルして、代わりに非表示にする

@@ -1,5 +1,5 @@
 appId: com.mogulis.app
-productName: MoguLis
+productName: MogList
 
 directories:
   output: release
@@ -30,7 +30,7 @@ win:
       arch:
         - x64
   icon: icon.ico
-  artifactName: MoguLis-Windows-Setup.${ext}
+  artifactName: MogList-Windows-Setup.${ext}
 
 nsis:
   # ダブルクリックでそのままインストールし、スタートメニューとデスクトップにショートカットを作る
@@ -38,7 +38,7 @@ nsis:
   perMachine: false
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: MoguLis
+  shortcutName: MogList
 
 mac:
   target:
@@ -54,10 +54,10 @@ mac:
   identity: "-"
   # Hardened Runtimeは公証(notarize)用。アドホック署名と組み合わせると起動に失敗することがあるため切る
   hardenedRuntime: false
-  artifactName: MoguLis-Mac-${arch}.${ext}
+  artifactName: MogList-Mac-${arch}.${ext}
 
 dmg:
-  title: MoguLis
+  title: MogList
 
 # GitHub ActionsからGitHub Releasesへインストーラーを公開する(.github/workflows/release.yml)
 publish:

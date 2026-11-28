@@ -258,7 +258,7 @@ export function SettingsPage(): JSX.Element {
 
           {restartRequired && (
             <p role="status" className="rounded-xl bg-primary/10 px-3 py-2 text-sm font-medium text-primary">
-              変更はMoguLisの再起動後に反映されます。
+              変更はMogListの再起動後に反映されます。
             </p>
           )}
 

@@ -39,7 +39,7 @@ export interface OnboardingStep {
 export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     title: 'はじめまして！',
-    body: 'ぼく、もぐたです。moglistの使い方を、実際の画面を見せながらいっしょに覚えていこうね。いつでも「スキップ」で終わらせられるよ。',
+    body: 'ぼく、もぐたです。MogListの使い方を、実際の画面を見せながらいっしょに覚えていこうね。いつでも「スキップ」で終わらせられるよ。',
     mascotImage: moguraSmail
   },
   {
@@ -80,12 +80,12 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   },
   {
     title: '名前を付けて作成しよう',
-    body: 'キーの名前(例: moglist)を入れて、プロジェクトを選んで「キーを作成」を押せば完成！表示されたキーをコピーしておいてね。',
+    body: 'キーの名前(例: MogList)を入れて、プロジェクトを選んで「キーを作成」を押せば完成！表示されたキーをコピーしておいてね。',
     mascotImage: moguraMog,
     screenshot: aiStudioCreateKeyModal
   },
   {
-    title: 'moglistの設定に貼り付けよう',
+    title: 'MogListの設定に貼り付けよう',
     body: 'コピーしたキーは、ここ「設定」のGemini APIキー欄に貼り付けて保存してね。これでぼくがスクショを読めるようになるよ！このチュートリアルも、ここからいつでも見返せるからね。',
     mascotImage: moguraSmail,
     targetId: 'sidebar-settings'

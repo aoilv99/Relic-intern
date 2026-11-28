@@ -30,12 +30,12 @@ jobs:
           $env:ELECTRON_ENABLE_LOGGING = '1'
           $env:ELECTRON_ENABLE_STACK_DUMPING = '1'
           New-Item -ItemType Directory -Force smoke | Out-Null
-          $exe = Resolve-Path 'release/win-unpacked/MoguLis.exe'
+          $exe = Resolve-Path 'release/win-unpacked/MogList.exe'
           $proc = Start-Process -FilePath $exe -PassThru `
             -RedirectStandardOutput smoke/stdout.log -RedirectStandardError smoke/stderr.log
           Start-Sleep -Seconds 25
           "exited: $($proc.HasExited)  exitCode: $(if ($proc.HasExited) { $proc.ExitCode } else { '-' })" | Tee-Object smoke/summary.txt
-          Get-Process MoguLis -ErrorAction SilentlyContinue | Select-Object Id, MainWindowTitle, Responding | Format-Table | Out-String | Tee-Object -Append smoke/summary.txt
+          Get-Process MogList -ErrorAction SilentlyContinue | Select-Object Id, MainWindowTitle, Responding | Format-Table | Out-String | Tee-Object -Append smoke/summary.txt
           try {
             $r = Invoke-WebRequest -Uri 'http://127.0.0.1:3000/api/v1/health' -UseBasicParsing -TimeoutSec 5
             "health: $($r.StatusCode)" | Tee-Object -Append smoke/summary.txt

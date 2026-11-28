@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "echo 'MoguLisの紹介ページは静的ファイルのみなので依存のインストールは不要'",
+  "installCommand": "echo 'MogListの紹介ページは静的ファイルのみなので依存のインストールは不要'",
   "buildCommand": "echo 'site/ をそのまま公開する'",
   "outputDirectory": "site",
   "cleanUrls": true

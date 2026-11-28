@@ -137,7 +137,7 @@ describe('SettingsPage', () => {
     fireEvent.submit(input.closest('form')!)
 
     await waitFor(() => expect(hooks.savePortMutate).toHaveBeenCalledWith(4000, expect.any(Object)))
-    expect(screen.getByText('変更はMoguLisの再起動後に反映されます。')).toBeInTheDocument()
+    expect(screen.getByText('変更はMogListの再起動後に反映されます。')).toBeInTheDocument()
   })
 
   it('rejects an invalid port before calling the API', () => {
@@ -156,7 +156,7 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '3000に戻す' }))
     await waitFor(() => expect(hooks.resetPortMutate).toHaveBeenCalled())
     expect(screen.getByRole('spinbutton', { name: 'ポート番号' })).toHaveValue(3000)
-    expect(screen.getByText('変更はMoguLisの再起動後に反映されます。')).toBeInTheDocument()
+    expect(screen.getByText('変更はMogListの再起動後に反映されます。')).toBeInTheDocument()
   })
 })
 
