@@ -2,8 +2,9 @@ import { ApiError as GoogleApiError, GoogleGenAI } from '@google/genai'
 import type { Part } from '@google/genai'
 import type { AnalysisInput } from './analysisInput'
 
-// 課題の解析に使うGeminiのモデル。軽くて速い Gemini 2.5 Flash-Lite を使う
-export const GEMINI_MODEL = 'gemini-2.5-flash-lite'
+// 課題の解析に使うGeminiのモデル。軽くて速い Gemini 3.1 Flash-Lite を使う
+// (2.5 Flash-Liteは2026年10月に提供終了し、呼ぶと失敗するようになったため)
+export const GEMINI_MODEL = 'gemini-3.1-flash-lite'
 export const GEMINI_TIMEOUT_MS = 90_000
 
 export type GeminiClientErrorKind =
@@ -62,7 +63,16 @@ export class GoogleGeminiAnalysisClient implements GeminiAnalysisClient {
       return text
     } catch (error) {
       if (error instanceof GeminiClientError) throw error
-      throw classifyGeminiError(error, controller.signal.aborted)
+      const classified = classifyGeminiError(error, controller.signal.aborted)
+      // 画面には大まかな種類しか出さないため、原因を調べられるよう詳細をログに残す。
+      // (Googleから返るエラー内容とモデル名だけで、APIキーは含めない)
+      console.error('[gemini] request failed', {
+        model: GEMINI_MODEL,
+        kind: classified.kind,
+        status: error instanceof GoogleApiError ? error.status : readStatus(error),
+        message: error instanceof Error ? error.message : String(error)
+      })
+      throw classified
     } finally {
       clearTimeout(timeout)
     }
