@@ -229,6 +229,12 @@ describe('Gemini API key settings', () => {
       code: 'API_KEY_STORAGE_READ_FAILED',
       message: '保存済みのAPIキーを読み込めませんでした。'
     })
+    // 復号できないキーは「設定済み」と見せず、再入力を促す
+    await expect(failingProvider.getStatus()).resolves.toEqual({
+      configured: false,
+      maskedKey: null,
+      updatedAt: null
+    })
     await repository.flush()
   })
 

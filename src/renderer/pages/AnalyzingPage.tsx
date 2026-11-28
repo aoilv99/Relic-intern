@@ -142,7 +142,8 @@ export function AnalyzingPage(): JSX.Element {
     const sourceLabel = pendingSource.kind === 'pdf' ? 'PDF' : pendingSource.kind === 'text' ? 'テキスト' : '画像'
     const needsApiKey =
       analysisError.code === 'API_KEY_NOT_CONFIGURED' ||
-      analysisError.code === 'API_KEY_INVALID'
+      analysisError.code === 'API_KEY_INVALID' ||
+      analysisError.code === 'API_KEY_STORAGE_READ_FAILED'
 
     if (needsApiKey) {
       return (

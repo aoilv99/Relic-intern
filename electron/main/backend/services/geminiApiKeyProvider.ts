@@ -48,6 +48,9 @@ export class StoredGeminiApiKeyProvider implements GeminiApiKeyProvider {
   async getStatus(): Promise<GeminiApiKeyStatus> {
     const stored = await this.readStoredKey()
     if (!stored) return unconfiguredStatus()
+    // 別のアプリ名(開発版など)の暗号鍵で保存されたキーは、このアプリでは復号できない。
+    // 「設定済み」と見せると解析だけが失敗し続けるので、未設定として再入力を促す。
+    if (!this.canDecrypt(stored.encryptedValue)) return unconfiguredStatus()
     return {
       configured: true,
       maskedKey: `••••••••${stored.lastFour}`,
@@ -97,6 +100,16 @@ export class StoredGeminiApiKeyProvider implements GeminiApiKeyProvider {
         'API_KEY_STORAGE_WRITE_FAILED',
         '保存済みのAPIキーを削除できませんでした。'
       )
+    }
+  }
+
+  private canDecrypt(encryptedValue: string): boolean {
+    if (!this.encryption.isEncryptionAvailable()) return false
+    try {
+      this.encryption.decryptString(Buffer.from(encryptedValue, 'base64'))
+      return true
+    } catch {
+      return false
     }
   }
 
