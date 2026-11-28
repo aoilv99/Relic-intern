@@ -15,7 +15,7 @@
  */
 
 import { QueryClientProvider } from '@tanstack/react-query'
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@renderer/components/app/AppShell'
 import { ToastProvider } from '@renderer/components/feedback/ToastProvider'
 import { AnalysisReview } from '@renderer/pages/AnalysisReview'
@@ -27,7 +27,7 @@ import { TaskCreatePage } from '@renderer/pages/TaskCreatePage'
 import { TaskDetail } from '@renderer/pages/TaskDetail'
 import { TaskListPage } from '@renderer/pages/TaskListPage'
 import { NavigateListener } from './NavigateListener'
-import { OnboardingRedirect } from './OnboardingRedirect'
+import { HomeRedirect, OnboardingRedirect } from './OnboardingRedirect'
 import { PendingImageListener } from './PendingImageListener'
 import { queryClient } from './queryClient'
 import { RealtimeSyncListener } from './RealtimeSyncListener'
@@ -51,7 +51,7 @@ export function App(): JSX.Element {
           {/* サイドバー+トップバー+本文、という共通レイアウト */}
           <AppShell>
             <Routes>
-              <Route path="/" element={<Navigate to="/tasks?filter=upcoming" replace />} />
+              <Route path="/" element={<HomeRedirect />} />
               <Route path="/onboarding" element={<OnboardingPage />} />
               <Route path="/tasks" element={<TaskListPage />} />
               <Route path="/tasks/new" element={<TaskCreatePage />} />

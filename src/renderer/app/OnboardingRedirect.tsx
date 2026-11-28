@@ -11,7 +11,7 @@
  */
 
 import { useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useOnboardingStore } from '@renderer/stores/onboardingStore'
 
 export function OnboardingRedirect(): null {
@@ -28,4 +28,14 @@ export function OnboardingRedirect(): null {
   }, [navigate])
 
   return null
+}
+
+/**
+ * 最初の画面(`/`)の行き先。初回(チュートリアル未読)ならチュートリアルへ、それ以外は課題一覧へ移動する。
+ * 以前は`/`が常に課題一覧へNavigateしており、上のOnboardingRedirectが`/onboarding`へ
+ * 移動した直後にそれを上書きしてしまうため、初回起動でもチュートリアルが出なかった。
+ */
+export function HomeRedirect(): JSX.Element {
+  const hasSeenOnboarding = useOnboardingStore((state) => state.hasSeenOnboarding)
+  return <Navigate to={hasSeenOnboarding ? '/tasks?filter=upcoming' : '/onboarding'} replace />
 }
