@@ -1,0 +1,82 @@
+# 公開済みのWindows用インストーラーを、利用者と同じ手順で確かめる(Actions画面から手動実行)。
+# 最新リリースの MogList-Windows-Setup.exe をダウンロード → インストール →
+# スタートメニューのショートカットから起動 → もう一度起動、の各段階で
+# ウィンドウ一覧とスクリーンショットを残す。
+name: Windows install check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  install-check:
+    runs-on: windows-latest
+    steps:
+      - name: Download, install, and launch the released installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force check | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+
+          function Save-Screen($name) {
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save("check/$name.png")
+          }
+          function Write-Windows($label) {
+            "== $label ==" | Tee-Object -Append check/summary.txt
+            Get-Process MogList -ErrorAction SilentlyContinue |
+              Where-Object { $_.MainWindowTitle } |
+              Select-Object Id, MainWindowTitle |
+              Format-Table | Out-String | Tee-Object -Append check/summary.txt
+            "MogList processes: $((Get-Process MogList -ErrorAction SilentlyContinue | Measure-Object).Count)" | Tee-Object -Append check/summary.txt
+          }
+
+          # 1. 最新リリースのインストーラーをダウンロード
+          $url = 'https://github.com/aoilv99/Relic-intern/releases/latest/download/MogList-Windows-Setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile check/MogList-Windows-Setup.exe
+          "installer size: $((Get-Item check/MogList-Windows-Setup.exe).Length)" | Tee-Object check/summary.txt
+
+          # 2. インストール(/S = 画面を出さずにインストール。完了後に自動起動はしない)
+          $install = Start-Process -FilePath check/MogList-Windows-Setup.exe -ArgumentList '/S' -Wait -PassThru
+          "installer exit code: $($install.ExitCode)" | Tee-Object -Append check/summary.txt
+          $installed = Join-Path $env:LOCALAPPDATA 'Programs\MogList\MogList.exe'
+          "installed exe exists: $(Test-Path $installed)" | Tee-Object -Append check/summary.txt
+          $shortcut = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'MogList*.lnk' | Select-Object -First 1
+          "start menu shortcut: $($shortcut.FullName)" | Tee-Object -Append check/summary.txt
+          $desktop = Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter 'MogList*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1
+          "desktop shortcut: $($desktop.FullName)" | Tee-Object -Append check/summary.txt
+
+          # 3. スタートメニューのショートカットから起動(利用者がアイコンを押すのと同じ)
+          Start-Process -FilePath $shortcut.FullName
+          Start-Sleep -Seconds 20
+          Write-Windows 'after first launch'
+          try {
+            $r = Invoke-WebRequest -Uri 'http://127.0.0.1:3000/api/v1/health' -UseBasicParsing -TimeoutSec 5
+            "backend: $($r.StatusCode)" | Tee-Object -Append check/summary.txt
+          } catch {
+            "backend: $($_.Exception.Response.StatusCode.value__)" | Tee-Object -Append check/summary.txt
+          }
+          Save-Screen 'first-launch'
+
+          # 4. 管理画面を閉じてから、もう一度アイコンから起動(起動中に再度起動したケース)
+          Get-Process MogList -ErrorAction SilentlyContinue |
+            Where-Object { $_.MainWindowTitle -eq 'MogList' } |
+            ForEach-Object { $_.CloseMainWindow() | Out-Null }
+          Start-Sleep -Seconds 3
+          Write-Windows 'after closing main window'
+          Start-Process -FilePath $shortcut.FullName
+          Start-Sleep -Seconds 8
+          Write-Windows 'after second launch'
+          Save-Screen 'second-launch'
+
+          $userData = Join-Path $env:APPDATA 'mogulis'
+          "userData exists: $(Test-Path $userData)  files: $((Get-ChildItem "$userData\data" -ErrorAction SilentlyContinue | ForEach-Object Name) -join ', ')" | Tee-Object -Append check/summary.txt
+          Remove-Item check/MogList-Windows-Setup.exe
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-install-check
+          path: check/
