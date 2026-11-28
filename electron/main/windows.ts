@@ -148,6 +148,16 @@ export function resizeMascotWindowForTier(tier: MascotTaskTier): void {
   win.setBounds({ width, height, x, y })
 }
 
+/**
+ * macOSで、デスクトップ(Space)を切り替えてもウィンドウが置いていかれないようにする。
+ * 通常のウィンドウは作られたSpaceにだけ表示されるため、全Spaceに表示する設定にする。
+ * Windowsの仮想デスクトップにはこのAPIが無いため、macOSだけで行う。
+ */
+function followAcrossDesktops(win: BrowserWindow): void {
+  if (process.platform !== 'darwin') return
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+}
+
 /** デスクトップに常駐する「もぐた」のウィンドウを作成する */
 export function createMascotWindow(): BrowserWindow {
   if (mascotWindow && !mascotWindow.isDestroyed()) {
@@ -178,6 +188,9 @@ export function createMascotWindow(): BrowserWindow {
 
   // 'screen-saver'レベルを指定することで、タスクバーや他アプリよりさらに手前に固定する
   mascotWindow.setAlwaysOnTop(true, 'screen-saver')
+  // macOSでデスクトップ(Space)を切り替えても、もぐたが一緒についてくるようにする
+  // (フルスクリーン表示中のアプリの上にも出す)
+  followAcrossDesktops(mascotWindow)
   mascotWindow.loadURL(rendererUrl('mascot'))
 
   mascotWindow.on('close', (event) => {
@@ -289,6 +302,8 @@ export function createScreenshotPreviewWindow(filePath: string): BrowserWindow {
   })
 
   screenshotPreviewWindow.setAlwaysOnTop(true, 'screen-saver')
+  // もぐたと同じく、デスクトップを切り替えてもプレビューがついてくるようにする
+  followAcrossDesktops(screenshotPreviewWindow)
   const url = `${rendererUrl('screenshotPreview')}?filePath=${encodeURIComponent(filePath)}`
   screenshotPreviewWindow.loadURL(url)
 
