@@ -24,3 +24,159 @@ body {
   color: #2f2a25;
   background-color: transparent;
 }
+
+/*
+ * もぐたの「どんぐりを食べる」演出(components/mascot/AcornSnack.tsx)。
+ * 時間配分は mascotApp/useAcornSnack.ts の ACORN_*_MS と揃えてある:
+ *   0〜520ms 飛んでくる → 520〜1340ms 3口でかじる(260ms間隔) → 1340ms〜 ハート
+ * どんぐりの飛び始め位置は --acorn-from-x / --acorn-from-y(口元からの相対px)で渡す。
+ */
+.acorn-snack-fly {
+  position: absolute;
+  left: -15px;
+  top: -18px;
+  animation: acornSnackFly 520ms cubic-bezier(0.45, 0, 0.75, 0.6) both;
+}
+
+.acorn-snack-bite {
+  transform-origin: 50% 60%;
+  animation: acornSnackBite 820ms 520ms steps(1, end) both;
+}
+
+.acorn-snack-crumb {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  opacity: 0;
+  animation: acornSnackCrumb 480ms var(--crumb-delay) ease-out both;
+}
+
+.acorn-snack-heart {
+  position: absolute;
+  left: 4px;
+  top: -34px;
+  color: #e38aa6;
+  font-size: 16px;
+  line-height: 1;
+  animation: acornSnackHeart 700ms 1340ms ease-out both;
+}
+
+.animate-mascot-munch {
+  animation: mascotMunch 260ms ease-in-out infinite;
+}
+
+.animate-mascot-anticipate {
+  transform: translateY(-3px) scale(1.04);
+}
+
+@keyframes acornSnackFly {
+  0% {
+    opacity: 0;
+    transform: translate(var(--acorn-from-x), var(--acorn-from-y)) scale(0.5) rotate(-50deg);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(var(--acorn-from-x), calc(var(--acorn-from-y) - 10px)) scale(1)
+      rotate(-30deg);
+  }
+  55% {
+    transform: translate(
+        calc(var(--acorn-from-x) * 0.45),
+        calc(var(--acorn-from-y) * 0.7 - 18px)
+      )
+      rotate(-5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(12deg);
+  }
+}
+
+/* steps(1)で区切り、「かじっ」と一段ずつ小さくなるようにする */
+@keyframes acornSnackBite {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  14% {
+    transform: scale(0.88) rotate(-6deg);
+  }
+  32% {
+    transform: scale(0.68) rotate(4deg);
+  }
+  46% {
+    transform: scale(0.6) rotate(-4deg);
+  }
+  64% {
+    transform: scale(0.4) rotate(6deg);
+  }
+  78% {
+    transform: scale(0.3);
+  }
+  92% {
+    transform: scale(0.14);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+
+@keyframes acornSnackCrumb {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--crumb-x), calc(var(--crumb-y) + 14px)) scale(0.5);
+  }
+}
+
+@keyframes acornSnackHeart {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.4);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px) scale(1);
+  }
+}
+
+@keyframes mascotMunch {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.05, 0.93);
+  }
+  65% {
+    transform: scale(0.97, 1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acorn-snack-fly,
+  .acorn-snack-bite,
+  .acorn-snack-crumb,
+  .acorn-snack-heart,
+  .animate-mascot-munch {
+    animation: none;
+  }
+  .acorn-snack-fly {
+    display: none;
+  }
+}

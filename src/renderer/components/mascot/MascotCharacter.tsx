@@ -31,6 +31,8 @@ interface MascotCharacterProps {
   imageSrc?: string
   /** よしよし(petting)中かどうか。カーソルの形を手のひらに変えるために使う */
   isPetting?: boolean
+  /** 指定すると、状態ごとのアニメーションの代わりにこのクラスを使う(どんぐりを食べる演出など) */
+  animationClassName?: string
   onMouseDown?: (event: MouseEvent) => void
   onMouseEnter?: () => void
   onMouseLeave?: () => void
@@ -41,6 +43,7 @@ export function MascotCharacter({
   state,
   imageSrc,
   isPetting = false,
+  animationClassName,
   onMouseDown,
   onMouseEnter,
   onMouseLeave,
@@ -57,7 +60,7 @@ export function MascotCharacter({
       onMouseMove={onMouseMove}
       className={`h-full w-full origin-bottom select-none transition-transform duration-200 ${
         isPetting ? 'cursor-grabbing' : 'cursor-grab'
-      } ${STATE_ANIMATION_CLASS[state]}`}
+      } ${animationClassName ?? STATE_ANIMATION_CLASS[state]}`}
     >
       <img
         src={imageSrc ?? MASCOT_IMAGES[state]}

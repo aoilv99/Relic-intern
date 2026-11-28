@@ -97,3 +97,6 @@ export const MASCOT_TIER_IMAGES: Record<MascotTaskTier, MascotTierImageSet> = {
     pet: overduePet
   }
 }
+
+// どんぐりを食べている(もぐもぐ噛んでいる)時の顔。どんぐりを食べる演出の間だけ使う
+export { default as MASCOT_MUNCH_IMAGE } from './moguta_mog.png'

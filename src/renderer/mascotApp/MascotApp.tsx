@@ -11,7 +11,9 @@
  * - クリックと判定したらメニューの開閉を切り替える
  * - ドラッグと判定したらメインプロセスへ新しい座標を伝えてウィンドウを動かす
  * - メニューの「スクショ」ボタン→範囲選択キャプチャ→メインウィンドウへ画像を渡す
- * - メニューの「タスク確認」ボタン→メインウィンドウを開いて課題一覧へ移動させる
+ * - メニューの「タスク確認」ボタン→もぐたの上に未完了タスク一覧(MascotTaskPanel)を開く。
+ *   管理画面を開かずにその場で完了にでき、完了にするともぐたがどんぐりを食べる
+ * - スクショ(やドロップされたファイル)を食べた時も、どんぐりを食べる演出(useAcornSnack)を再生する
  * - メニューの「しまう」ボタン→マスコットウィンドウを隠す(トレイの「もぐたを表示」で復帰できる)
  * - ファイルがドロップされた時のバリデーションと、メインウィンドウへの受け渡し
  * - 状態(idle/eating/thinking/success/error)と、現在のタスク状況(tier、Frame33のデザイン)・
@@ -21,13 +23,18 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { MASCOT_CHARACTER_SIZE, MASCOT_TIER_SIZE_SCALE } from '@shared/constants'
-import { MASCOT_IMAGES, MASCOT_TIER_IMAGES } from '@renderer/assets/mascot'
+import { MASCOT_IMAGES, MASCOT_MUNCH_IMAGE, MASCOT_TIER_IMAGES } from '@renderer/assets/mascot'
+import { AcornSnack, MASCOT_MOUTH_POSITION } from '@renderer/components/mascot/AcornSnack'
 import { DropZone } from '@renderer/components/mascot/DropZone'
 import { MascotCharacter } from '@renderer/components/mascot/MascotCharacter'
 import { MascotMenu } from '@renderer/components/mascot/MascotMenu'
+import { MascotTaskPanel } from '@renderer/components/mascot/MascotTaskPanel'
 import { SpeechBubble, type SpeechBubbleVariant } from '@renderer/components/mascot/SpeechBubble'
 import { validateAnalysisFile } from '@renderer/lib/imageValidation'
+import { updateTaskStatus } from '@renderer/services/api/taskApi'
 import { useMascotStore } from '@renderer/stores/mascotStore'
+import type { Task } from '@shared/types/api'
+import { useAcornSnack, type AcornSnackPhase } from './useAcornSnack'
 import { useMascotChatter } from './useMascotChatter'
 import { useMascotTaskTier } from './useMascotTaskTier'
 
@@ -38,6 +45,13 @@ const PET_IDLE_TIMEOUT_MS = 1200
 
 // よしよしされた時にランダムで返す一言
 const PET_RESPONSES = ['えへへ、うれしい！', 'もっとなでてー', 'くすぐったいよ〜', 'ありがとう！']
+
+// どんぐりを食べる演出の段階ごとの、もぐた本体の動き(MascotCharacterのアニメーションを上書きする)
+const SNACK_ANIMATION_CLASS: Record<AcornSnackPhase, string> = {
+  incoming: 'animate-mascot-anticipate', // どんぐりが来るのを待ち構えて少し背伸びする
+  chewing: 'animate-mascot-munch', // もぐもぐ噛む
+  happy: 'animate-mascot-success' // ごちそうさまで嬉しそうに揺れる
+}
 
 // マウスがこのピクセル数より多く動いたら「ドラッグ」、動かなければ「クリック」とみなす
 const CLICK_DRAG_THRESHOLD_PX = 4
@@ -89,6 +103,18 @@ export function MascotApp(): JSX.Element {
   //  クリックを取りこぼす可能性がある。それを避けるため、ウィンドウの現在位置を
   //  ローカルにキャッシュしておき、移動のたびに最新化しておく)
   const lastKnownPosition = useRef({ x: 0, y: 0 })
+  // どんぐりを食べる演出の進行状況
+  const { snack, play: playSnack, cancel: cancelSnack } = useAcornSnack()
+  // 「タスク確認」で開く未完了タスク一覧が開いているかどうか。
+  // マウスイベントのリスナー内からも最新値を読めるよう、refにも同じ値を持たせる
+  const [taskPanelOpen, setTaskPanelOpenState] = useState(false)
+  const taskPanelOpenRef = useRef(false)
+  const setTaskPanelOpen = useCallback((open: boolean) => {
+    taskPanelOpenRef.current = open
+    setTaskPanelOpenState(open)
+  }, [])
+  // キャラクター本体の枠。どんぐりの飛び始め位置を「口元からの相対位置」に直すために使う
+  const characterAnchorRef = useRef<HTMLDivElement>(null)
 
   const resetToIdle = useCallback(() => setState('idle'), [setState])
 
@@ -116,7 +142,16 @@ export function MascotApp(): JSX.Element {
   )
 
   // 設定ONかつメニュー操作中・処理中でない(=idle)時だけ、30秒サイクルでもぐたがしゃべる
-  useMascotChatter(showBubble, chatterEnabled && !menuOpen && state === 'idle')
+  useMascotChatter(
+    showBubble,
+    chatterEnabled && !menuOpen && !taskPanelOpen && snack === null && state === 'idle'
+  )
+
+  // どんぐりを食べ終わった時、まだ「食べている」状態のままなら「考え中」へ進める。
+  // (食べている間にメインウィンドウから解析開始/完了の通知が来ていれば、そちらを優先する)
+  const moveToThinkingAfterSnack = useCallback(() => {
+    if (useMascotStore.getState().state === 'eating') setState('thinking')
+  }, [setState])
 
   // ホバー中にマウスが動いた分だけ距離を積み上げていき、累計が閾値を超えたら
   // 「よしよしされている」とみなす。1イベントごとの移動量だけで判定すると、
@@ -160,10 +195,10 @@ export function MascotApp(): JSX.Element {
     const unsubscribe = window.mogulis.onScreenshotEaten(() => {
       setState('eating')
       showBubble('もぐもぐ…解析するね！')
-      setTimeout(() => setState('thinking'), 500)
+      void playSnack('screenshot').then(moveToThinkingAfterSnack)
     })
     return unsubscribe
-  }, [setState, showBubble])
+  }, [moveToThinkingAfterSnack, playSnack, setState, showBubble])
 
   // スクショプレビューウィンドウ(別ウィンドウ)がドラッグされている間を購読する。
   // ドラッグ中は「ホバー時」の表情にして、近づいてきていることに気づいた見た目にする
@@ -208,10 +243,13 @@ export function MascotApp(): JSX.Element {
   //  マスコットウィンドウは小さく枠が無いため、ウィンドウの外側をクリックした場合、
   //  そのクリックイベント自体はこのレンダラーには届かないための工夫)
   useEffect(() => {
-    const handleBlur = (): void => setMenuOpen(false)
+    const handleBlur = (): void => {
+      setMenuOpen(false)
+      setTaskPanelOpen(false)
+    }
     window.addEventListener('blur', handleBlur)
     return () => window.removeEventListener('blur', handleBlur)
-  }, [setMenuOpen])
+  }, [setMenuOpen, setTaskPanelOpen])
 
   // マウスが動いた時の処理。ドラッグ開始からの移動量を見て、
   // 「クリックの範囲を超えて動いた」ならドラッグとみなし、ウィンドウを追従して動かす
@@ -239,9 +277,14 @@ export function MascotApp(): JSX.Element {
     dragOrigin.current = null
     isWindowDragging.current = false
     if (!wasDragging) {
-      toggleMenu()
+      // タスク一覧が開いている時にもぐたをクリックしたら、一覧を閉じるだけにする
+      if (taskPanelOpenRef.current) {
+        setTaskPanelOpen(false)
+      } else {
+        toggleMenu()
+      }
     }
-  }, [handleWindowMouseMove, toggleMenu])
+  }, [handleWindowMouseMove, setTaskPanelOpen, toggleMenu])
 
   // キャラクターの上でマウスボタンを押した時の処理。
   // ドラッグ開始位置を記録し、以降のmousemove/mouseupをwindow全体で監視し始める。
@@ -283,8 +326,9 @@ export function MascotApp(): JSX.Element {
         return
       }
 
-      // 「もぐもぐ食べている」状態の見た目にする
+      // 「もぐもぐ食べている」状態の見た目にして、どんぐりを食べる演出を始める
       setState('eating')
+      const eaten = playSnack('screenshot')
       try {
         // ファイルをバイト列に変換し、IPC経由でメインプロセスへ送る
         // (メインプロセス側で一時ファイルとして保存し、メインウィンドウへ引き渡される)
@@ -295,14 +339,16 @@ export function MascotApp(): JSX.Element {
           data: buffer
         })
         showBubble('もぐもぐ…解析するね！')
-        // まだ解析完了ではないため「考え中」を保持する(本当の完了はonMascotEvent側で扱う)
-        setTimeout(() => setState('thinking'), 500)
+        // 食べ終わったら、まだ解析完了ではないため「考え中」を保持する
+        // (本当の完了はonMascotEvent側で扱う)
+        void eaten.then(moveToThinkingAfterSnack)
       } catch {
+        cancelSnack()
         showBubble('うまく渡せなかった…もう一度試してね')
         flashState(setState, resetToIdle, 'error')
       }
     },
-    [resetToIdle, setState, setMenuOpen, showBubble]
+    [cancelSnack, moveToThinkingAfterSnack, playSnack, resetToIdle, setState, setMenuOpen, showBubble]
   )
 
   // メニューの「スクショ」ボタンを押した時の処理。
@@ -330,11 +376,52 @@ export function MascotApp(): JSX.Element {
     }
   }, [resetToIdle, setState, setMenuOpen, showBubble])
 
-  // メニューの「タスク確認」ボタンを押した時の処理。メインウィンドウを開いて課題一覧へ移動する
-  const handleCheckTasks = useCallback(async () => {
+  // メニューの「タスク確認」ボタンを押した時の処理。もぐたの上に未完了タスク一覧を開く
+  const handleCheckTasks = useCallback(() => {
     setMenuOpen(false)
+    setTaskPanelOpen(true)
+  }, [setMenuOpen, setTaskPanelOpen])
+
+  // タスク一覧の「管理画面で見る」。従来どおりメインウィンドウの課題一覧を開く
+  const handleOpenDashboard = useCallback(async () => {
+    setTaskPanelOpen(false)
     await window.mogulis.openMainWindowAtRoute('/tasks')
-  }, [setMenuOpen])
+  }, [setTaskPanelOpen])
+
+  // タスク一覧でタスクを完了にした時の処理。押したチェックボタンの位置から
+  // どんぐりが飛んできて、もぐたが食べる。完了APIが失敗したら演出を止めて困った顔にする
+  const handleCompleteTask = useCallback(
+    async (task: Task, fromScreen: { x: number; y: number }): Promise<boolean> => {
+      const anchor = characterAnchorRef.current?.getBoundingClientRect()
+      const from = anchor
+        ? {
+            x: fromScreen.x - (anchor.left + anchor.width * MASCOT_MOUTH_POSITION.x),
+            y: fromScreen.y - (anchor.top + anchor.height * MASCOT_MOUTH_POSITION.y)
+          }
+        : null
+      const eaten = playSnack('task', { from })
+      try {
+        await updateTaskStatus(task.id, 'completed')
+      } catch {
+        cancelSnack()
+        flashState(setState, resetToIdle, 'error')
+        return false
+      }
+      await eaten
+      return true
+    },
+    [cancelSnack, playSnack, resetToIdle, setState]
+  )
+
+  // 完了直後の「取り消す」。未完了へ戻すだけで、演出はしない
+  const handleUndoTask = useCallback(async (task: Task): Promise<boolean> => {
+    try {
+      await updateTaskStatus(task.id, 'incomplete')
+      return true
+    } catch {
+      return false
+    }
+  }, [])
 
   const handleText = useCallback(async () => {
     setMenuOpen(false)
@@ -368,8 +455,17 @@ export function MascotApp(): JSX.Element {
   // - 単にマウスを乗せただけ(よしよしするほど動かしていない)では見た目を変えない
   // - それ以外は通常の顔
   const tierImages = MASCOT_TIER_IMAGES[tier]
-  const imageSrc =
-    state === 'error'
+  // どんぐりを食べている間は、段階ごとに 待ち構える顔→もぐもぐ顔→嬉しい顔 にする
+  const snackImage =
+    snack === null
+      ? null
+      : snack.phase === 'incoming'
+        ? tierImages.hover
+        : snack.phase === 'chewing'
+          ? MASCOT_MUNCH_IMAGE
+          : tierImages.complete
+  const imageSrc = snackImage ??
+    (state === 'error'
       ? MASCOT_IMAGES.error
       : state === 'success'
         ? tierImages.complete
@@ -379,7 +475,7 @@ export function MascotApp(): JSX.Element {
             ? tierImages.pet
             : state === 'eating' || state === 'capturing' || isScreenshotDragging
               ? tierImages.hover
-              : tierImages.normal
+              : tierImages.normal)
 
   return (
     <div className="relative h-full w-full">
@@ -395,6 +491,7 @@ export function MascotApp(): JSX.Element {
          ウィンドウの上端で見切れず、確保しておいた余白の中に収まる)
       */}
       <div
+        ref={characterAnchorRef}
         className="absolute bottom-2 right-2"
         style={{
           // タスク状況(tier)に応じて、キャラクター自体の表示サイズも拡大する
@@ -403,7 +500,19 @@ export function MascotApp(): JSX.Element {
         }}
       >
         <div className="relative h-full w-full">
-          {bubble && <SpeechBubble message={bubble.message} variant={bubble.variant} />}
+          {/* タスク一覧を開いている間は、一覧と重ならないよう吹き出しは出さない(結果は一覧の中に出す) */}
+          {bubble && !taskPanelOpen && <SpeechBubble message={bubble.message} variant={bubble.variant} />}
+          {taskPanelOpen && (
+            <MascotTaskPanel
+              onComplete={handleCompleteTask}
+              onUndo={handleUndoTask}
+              onOpenDashboard={() => void handleOpenDashboard()}
+              onClose={() => setTaskPanelOpen(false)}
+            />
+          )}
+          {snack && (
+            <AcornSnack key={snack.id} kind={snack.kind} from={snack.from} showHeart={snack.withHappyEnding} />
+          )}
           {menuOpen && (
             <MascotMenu
               onScreenshot={handleScreenshot}
@@ -420,6 +529,7 @@ export function MascotApp(): JSX.Element {
               state={state}
               imageSrc={imageSrc}
               isPetting={isPetting}
+              animationClassName={snack ? SNACK_ANIMATION_CLASS[snack.phase] : undefined}
               onMouseDown={handleCharacterMouseDown}
               onMouseLeave={handleCharacterMouseLeave}
               onMouseMove={handleCharacterMouseMove}
